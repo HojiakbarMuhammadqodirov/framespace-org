@@ -17,7 +17,8 @@
  *   dashboard without first downloading every render;
  * - what a guest made before signing up is adopted into the account;
  * - on sign-out the device copy is wiped. It belongs to the account, and the
- *   next person at this browser must not find it.
+ *   next person at this browser must not find it. A deliberate sign-out asks
+ *   first (`confirmSignOut`) if anything never reached the account.
  *
  * A small ledger (`framespace.sync.v1`) records who owns the device copy and,
  * per project, the account revision it matches and what still has to go up —
@@ -686,6 +687,30 @@ export function initSync() {
 /** Dashboard "try again" after a failed sync. */
 export function retrySync() {
   return pull()
+}
+
+/**
+ * Before a deliberate sign-out: push what is pending (bounded, like the
+ * logout hook), then ask before wiping anything the account does not hold —
+ * a project never uploaded, refused by the server, or edited since the last
+ * successful push. Everything else is on the account and comes back on the
+ * next sign-in (listed by `pull`, downloaded on open by `ensureProject`).
+ * Resolves true when signing out is safe or the person confirmed.
+ */
+export async function confirmSignOut(question: (count: number) => string): Promise<boolean> {
+  const user = signedInId()
+  if (!user || ledger.owner !== user || typeof window === 'undefined') return true
+  if (flushTimer) {
+    clearTimeout(flushTimer)
+    flushTimer = null
+  }
+  await Promise.race([flush(), new Promise((resolve) => setTimeout(resolve, 4000))])
+  const localIds = new Set([...localProjectIds(), ...listSceneIds()])
+  const unsynced = [...localIds].filter((id) => {
+    const item = ledger.items[id]
+    return !item || item.rev === null || item.dirty.length > 0
+  })
+  return unsynced.length === 0 || window.confirm(question(unsynced.length))
 }
 
 /** Whether project `id` has changes that have not reached the account yet. */

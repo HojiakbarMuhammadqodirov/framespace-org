@@ -1,13 +1,10 @@
-import { Suspense, lazy, useState } from 'react'
+import { useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 
 import { SCENE_CAPABLE, useMediaQuery } from '@/lib/useMediaQuery'
 import { HeroDesktop } from './hero/HeroDesktop'
 import { HeroMobile } from './hero/HeroMobile'
-
-// qrcode is only ever needed behind a click, so it stays out of the entry chunk.
-const QrHandoff = lazy(() => import('./QrHandoff').then((m) => ({ default: m.QrHandoff })))
 
 type StyleChip = { key: string; label: string }
 
@@ -29,7 +26,6 @@ type StyleChip = { key: string; label: string }
 export function Hero() {
   const { t } = useTranslation()
   const [styleKey, setStyleKey] = useState('japandi')
-  const [qrOpen, setQrOpen] = useState(false)
   const isDesktop = useMediaQuery(SCENE_CAPABLE)
   const reduced = useReducedMotion()
 
@@ -47,17 +43,10 @@ export function Hero() {
           styleKey={styleKey}
           setStyleKey={setStyleKey}
           chips={chips}
-          onPhoneHandoff={() => setQrOpen(true)}
           reduced={Boolean(reduced)}
         />
       ) : (
         <HeroMobile />
-      )}
-
-      {qrOpen && (
-        <Suspense fallback={null}>
-          <QrHandoff open onClose={() => setQrOpen(false)} />
-        </Suspense>
       )}
     </div>
   )

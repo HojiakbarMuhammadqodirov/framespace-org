@@ -9,6 +9,7 @@ import { ROOM_TYPES, type CaptureRecord, type RoomTypeId } from '@/features/capt
 import { localProject } from '@/store/projects'
 import { writeScene, type StoredScene } from '@/store/roomScene'
 import { useSession } from '@/store/session'
+import { handlePaywallError } from '@/features/paywall/errors'
 
 import { RenderSceneError, renderScene } from '../api'
 import { localeOf, squareMetres, useMoneyFormat } from '../format'
@@ -334,6 +335,8 @@ export function GenerateSheet() {
   const [now, setNow] = useState(() => Date.now())
   const shellRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
+  /** The latest `generate`, for the upgrade sheet to re-run once unlocked. */
+  const generateRef = useRef<() => Promise<void>>(async () => {})
 
   // A room opened from a saved project starts in that project's style.
   useEffect(() => {
@@ -496,9 +499,17 @@ export function GenerateSheet() {
         setPhase({ kind: 'setup' })
         return
       }
+      // 401 signup / 402 upgrade or quota: the upgrade sheet, not an error face.
+      // Once the plan is active the generation runs again by itself.
+      if (handlePaywallError(error, { feature: 'room3d', onUnlocked: () => void generateRef.current() })) {
+        setPhase({ kind: 'setup' })
+        return
+      }
       setPhase({ kind: 'error', error: error instanceof Error ? error : new Error(String(error)) })
     }
   }
+
+  generateRef.current = generate
 
   const elapsed = running ? Math.max(0, Math.round((now - phase.startedAt) / 1000)) : 0
   // Asymptotic: it keeps moving but never claims to be done before it is.

@@ -5,7 +5,10 @@
  * drawn room in metres and the placed catalogue pieces, so the server can write
  * a design brief and renders without any photographs.
  */
-import { CATALOG, entryFor, sizeOf } from './catalog'
+import { isRealModelId, realModel } from '@/three/furniture/assets'
+
+import { CATALOG, entryFor, referenceImageFor, sizeOf } from './catalog'
+import { compassPoint, sunAt, trueBearing } from './environment'
 import {
   buildWalls,
   footprint,
@@ -60,6 +63,14 @@ export interface ScenePayload {
     rotationDeg: number
     material: string
     unitPriceUzs: number
+    /**
+     * Real catalogue pieces only: the product's own name and its packshot on
+     * white (`/products/<id>.webp`, site-relative). The server reads the file
+     * from disk and hands it to the image model as a reference, so it paints
+     * this exact piece rather than "a sofa".
+     */
+    productName?: string
+    referenceImage?: string
   }>
   /** Wall paint (hex, with per-wall accents), floor covering and ceiling colour. */
   surfaces: {
@@ -69,6 +80,23 @@ export interface ScenePayload {
     ceilingColor: string
   }
   lighting: { preset: Scene['lighting'] }
+  /**
+   * The environment panel, verbatim plus what it means: the server writes the
+   * prompt's light from this, so the images are lit like the 3D room.
+   */
+  environment: {
+    hour: number
+    /** Compass bearing the plan's north wall faces. */
+    orientationDeg: number
+    weather: Scene['environment']['weather']
+    mood: Scene['environment']['mood']
+    /** 0 = off, 1 = full. */
+    lamps: number
+    sunAzimuthDeg: number
+    sunElevationDeg: number
+    /** Compass point each window looks out to, e.g. ["S", "W"]. */
+    windowsFace: string[]
+  }
   budget: { currency: 'UZS'; limit: number; estimatedTotal: number; withinBudget: boolean }
   notes: string
 }
@@ -120,6 +148,8 @@ export function buildScenePayload(scene: Scene, locale: string, style: string): 
     items: scene.items.map((item) => {
       const entry = entryFor(item.catalogId)
       const size = sizeOf(item)
+      const reference = referenceImageFor(entry)
+      const real = entry.model && isRealModelId(entry.model) ? realModel(entry.model) : null
       return {
         id: item.id,
         catalogId: entry.id,
@@ -132,6 +162,7 @@ export function buildScenePayload(scene: Scene, locale: string, style: string): 
         rotationDeg: Math.round(((item.rotation * 180) / Math.PI + 360) % 360),
         material: item.material,
         unitPriceUzs: entry.price,
+        ...(real && reference ? { productName: real.title, referenceImage: reference } : {}),
       }
     }),
     surfaces: {
@@ -143,6 +174,7 @@ export function buildScenePayload(scene: Scene, locale: string, style: string): 
       ceilingColor: scene.surfaces.ceiling,
     },
     lighting: { preset: scene.lighting },
+    environment: environmentPayload(scene, walls),
     budget: {
       currency: 'UZS',
       limit: scene.budget,
@@ -150,6 +182,30 @@ export function buildScenePayload(scene: Scene, locale: string, style: string): 
       withinBudget: total <= scene.budget,
     },
     notes: `Built in the FrameSpace 3D room builder. ${scene.items.length} of ${CATALOG.length} catalogue pieces placed.`,
+  }
+}
+
+function environmentPayload(scene: Scene, walls: ReturnType<typeof buildWalls>): ScenePayload['environment'] {
+  const env = scene.environment
+  const sun = sunAt(env.hour)
+  const windowsFace = [
+    ...new Set(
+      scene.fixtures
+        .filter((f) => f.kind === 'window')
+        .map((f) => walls.find((w) => w.id === f.wall))
+        .filter((w): w is NonNullable<typeof w> => Boolean(w))
+        .map((w) => compassPoint(trueBearing(wallAzimuth(w), env)))
+    ),
+  ]
+  return {
+    hour: env.hour,
+    orientationDeg: env.orientation,
+    weather: env.weather,
+    mood: env.mood,
+    lamps: env.lamps,
+    sunAzimuthDeg: Math.round(sun.azimuth),
+    sunElevationDeg: Math.round(sun.elevation),
+    windowsFace,
   }
 }
 

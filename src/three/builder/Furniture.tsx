@@ -11,6 +11,7 @@ import {
 } from '@/features/room-builder/catalog'
 import { useBuilder } from '@/features/room-builder/store'
 import type { Item, ItemSize } from '@/features/room-builder/types'
+import { useLightingRig } from './Daylight'
 import { armDrag } from './dragIntent'
 import { GlbModel, ModelBoundary } from './GlbBody'
 import { useKit } from './kit'
@@ -152,15 +153,17 @@ export function legHeight(entry: CatalogEntry): number {
 /* ------------------------------------------------------------------ bodies */
 
 function FloorLampPiece({ h, m }: { h: number; m: FurnitureMats }) {
-  const lighting = useBuilder((s) => s.scene.lighting)
-  const lit = lighting === 'lamps' || lighting === 'evening'
+  // The environment panel's lamp switch and dimmer, weighed against daylight.
+  const rig = useLightingRig()
+  const on = rig.lamps > 0.02
   const invalidate = useThree((state) => state.invalidate)
   useEffect(() => {
     // The finish is this piece's own material, so the glow is per lamp.
-    ;(m.shade as THREE.MeshStandardMaterial).emissiveIntensity = lit ? 0.6 : 0
+    const shadeMat = m.shade as THREE.MeshStandardMaterial
+    shadeMat.emissiveIntensity = on ? 0.25 + rig.lamps * 0.9 : 0
     invalidate()
-  }, [m.shade, lit, invalidate])
-  return <FloorLamp m={m} h={h} lit={lit} intensity={lighting === 'lamps' ? 7 : 4} />
+  }, [m.shade, on, rig.lamps, invalidate])
+  return <FloorLamp m={m} h={h} lit={on} intensity={2 + rig.lamps * 9} />
 }
 
 /** A round pedestal table: turned top, slim stem, weighted foot. */

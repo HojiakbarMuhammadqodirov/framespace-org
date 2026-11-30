@@ -10,6 +10,7 @@ import { CatalogChromeStyles, Mono, StatusPip, ViewportGate } from './chrome'
 import { useCount, useMoney } from './money'
 import type { BentoSpan } from './filters'
 import type { Product } from './data'
+import { isStoreProduct, productBlurb, productName } from './store'
 
 /**
  * One product in the bento grid: a glass plate seated in a machined tray.
@@ -103,6 +104,8 @@ const CSS = `
   pointer-events: none;
 }
 .cat-card__canvas { position: absolute; inset: 0; }
+/* a store's own photo, when it has one: the real piece beats a stand-in */
+.cat-card__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cat-card__fill { position: absolute; inset: var(--s4); border-radius: var(--radius); }
 .cat-card__static {
   position: absolute;
@@ -325,8 +328,9 @@ export function ProductCard({ product, index, span, compact, accentOverride }: P
 
   const spin = hover || (coarse && visible)
 
-  const name = t(`catalog.products.${product.nameKey}.name`)
-  const blurb = t(`catalog.products.${product.nameKey}.blurb`)
+  const name = productName(product, t)
+  const blurb = productBlurb(product, t)
+  const photo = isStoreProduct(product) ? (product.images?.[0] ?? product.imageUrl) : null
   const palette = accentOverride
     ? { ...product.palette, accent: accentOverride }
     : product.palette
@@ -382,7 +386,9 @@ export function ProductCard({ product, index, span, compact, accentOverride }: P
             </span>
           )}
 
-          {armed ? (
+          {photo ? (
+            <img className="cat-card__photo" src={photo} alt={name} loading="lazy" decoding="async" />
+          ) : armed ? (
             <ViewportGate className="cat-card__canvas" placeholder={<StaticPlate />}>
               <Suspense fallback={<StaticPlate />}>
                 <ProductViewer

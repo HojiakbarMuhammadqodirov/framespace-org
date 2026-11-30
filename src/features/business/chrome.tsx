@@ -18,8 +18,9 @@ import { cn } from '@/lib/cn'
 import { detectSceneTier } from '@/three/effects/quality'
 import { ViewportGate } from '@/features/catalog/chrome'
 import type { Product } from '@/features/catalog/data'
-import { BUSINESS, LEADS, VENDOR_PRODUCTS } from './data'
-import { useSavedBranding } from './local'
+import { useSession } from '@/store/session'
+import { useBizData } from './api'
+import { BusinessGate } from './Gate'
 
 /**
  * Dashboard chrome: the shell (sidebar on wide screens, a sticky tab rail on
@@ -706,8 +707,6 @@ export function BusinessChromeStyles() {
 
 /* ------------------------------------------------------------------- time */
 
-/** The demo dashboard's frozen "now" — every relative time is measured here. */
-export const DEMO_NOW = Date.UTC(2026, 8, 21, 8, 0, 0)
 
 /** Same grouping-locale choice as `money.ts`. */
 export function localeFor(lang: string): string {
@@ -718,7 +717,7 @@ export function localeFor(lang: string): string {
 }
 
 export function relativeTime(iso: string, lang: string): string {
-  const hours = Math.round((new Date(iso).getTime() - DEMO_NOW) / 3_600_000)
+  const hours = Math.round((new Date(iso).getTime() - Date.now()) / 3_600_000)
   try {
     const rtf = new Intl.RelativeTimeFormat(localeFor(lang), { numeric: 'auto' })
     if (Math.abs(hours) < 1) return rtf.format(0, 'hour')
@@ -889,17 +888,18 @@ const TABS = [
   { id: 'leads', to: '/business/orders-leads', end: false, icon: 'leads' },
   { id: 'analytics', to: '/business/analytics', end: false, icon: 'analytics' },
   { id: 'branding', to: '/business/branding', end: false, icon: 'branding' },
-  { id: 'team', to: '/business/team', end: false, icon: 'team' },
 ] as const
 
 export type BusinessTab = (typeof TABS)[number]['id']
 
-const NEW_LEADS = LEADS.filter((lead) => lead.status === 'new').length
-
-function tabCount(id: BusinessTab): { n: number; hot: boolean } | null {
-  if (id === 'products') return { n: VENDOR_PRODUCTS.length, hot: false }
-  if (id === 'leads') return NEW_LEADS ? { n: NEW_LEADS, hot: true } : null
-  return null
+function monogramOf(name: string): string {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+  return letters || 'FS'
 }
 
 /* ------------------------------------------------------------------ shell */
@@ -920,11 +920,18 @@ export function BusinessShell({
   const { t } = useTranslation()
   const reduced = useReducedMotion()
   const { pathname } = useLocation()
-  const [branding] = useSavedBranding()
+  const user = useSession((s) => s.user)
+  const status = useSession((s) => s.status)
+  const isStore = user?.role === 'store' && Boolean(user.storeId)
+  const { profile: answer, products } = useBizData(isStore ? `${user?.id}:${user?.plan}` : '')
   const rail = useRef<HTMLElement>(null)
 
   const current = TABS.find((tab) => (tab.end ? pathname === tab.to : pathname.startsWith(tab.to)))
-  const quotaPct = BUSINESS.modelQuotaUsed / BUSINESS.modelQuotaTotal
+  const profile = answer?.profile
+  const quota = answer?.models3d
+  const quotaPct = quota && quota.total ? Math.min(1, quota.used / quota.total) : 0
+  const tabCount = (id: BusinessTab) => (id === 'products' && products ? { n: products.length, hot: false } : null)
+  const storeSlug = profile?.slug ?? user?.storeId ?? ''
 
   // Keep the active tab of the phone rail in view on arrival.
   useEffect(() => {
@@ -934,6 +941,19 @@ export function BusinessShell({
     nav.scrollLeft = Math.max(0, active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2)
   }, [pathname])
 
+  const gated = !user || !isStore || !user.plan || user.plan !== 'store'
+  if (status !== 'ready' && !user) {
+    return (
+      <div className="biz">
+        <BusinessChromeStyles />
+        <div className="fs-container" style={{ paddingBlock: 'var(--s24)', display: 'grid', placeItems: 'center' }}>
+          <span className="biz-spin" aria-hidden="true" />
+        </div>
+      </div>
+    )
+  }
+  if (gated) return <BusinessGate />
+
   const rise = {
     initial: reduced ? false : ({ opacity: 0, y: 10 } as const),
     animate: { opacity: 1, y: 0 },
@@ -942,17 +962,17 @@ export function BusinessShell({
 
   const ident = (
     <span className="biz-ident">
-      <span
-        className="biz-ident__mono"
-        aria-hidden="true"
-        style={{ borderRadius: branding.corner === 'sharp' ? 4 : 12 }}
-      >
-        {branding.monogram}
-      </span>
+      {profile?.logoUrl ? (
+        <img className="biz-ident__mono" src={profile.logoUrl} alt="" style={{ objectFit: 'cover', padding: 0 }} />
+      ) : (
+        <span className="biz-ident__mono" aria-hidden="true" style={{ background: profile?.brandColor }}>
+          {monogramOf(profile?.name ?? user?.name ?? '')}
+        </span>
+      )}
       <span className="biz-ident__text">
-        <span className="biz-ident__name">{branding.displayName}</span>
+        <span className="biz-ident__name">{profile?.name ?? user?.name}</span>
         <span className="biz-ident__sub">
-          {BUSINESS.city} · {t(`business.plan.${BUSINESS.plan}`)}
+          {[profile?.city, t('business.plan.store')].filter(Boolean).join(' · ')}
         </span>
       </span>
     </span>
@@ -995,24 +1015,21 @@ export function BusinessShell({
               className="biz-meter"
               role="meter"
               aria-valuemin={0}
-              aria-valuemax={BUSINESS.modelQuotaTotal}
-              aria-valuenow={BUSINESS.modelQuotaUsed}
+              aria-valuemax={quota?.total ?? 0}
+              aria-valuenow={quota?.used ?? 0}
               aria-label={t('business.overview.quota.title')}
             >
               <span style={{ transform: `scaleX(${quotaPct})` }} />
             </div>
             <span className="biz-metric__note">
-              {t('business.overview.quota.used', {
-                used: BUSINESS.modelQuotaUsed,
-                total: BUSINESS.modelQuotaTotal,
-              })}
+              {t('business.overview.quota.used', { used: quota?.used ?? 0, total: quota?.total ?? 0 })}
             </span>
           </div>
 
-          <Link className="biz-side__store" to={`/store/${BUSINESS.slug}`}>
+          <Link className="biz-side__store" to={`/store/${storeSlug}`}>
             <span style={{ display: 'grid', gap: 2 }}>
               <span>{t('business.overview.actions.viewStore')}</span>
-              <span className="biz-side__url">/store/{BUSINESS.slug}</span>
+              <span className="biz-side__url">/store/{storeSlug}</span>
             </span>
             <Icon name="external" size={16} />
           </Link>
@@ -1021,7 +1038,7 @@ export function BusinessShell({
         <div className="biz__main">
           <div className="biz-mtop">
             {ident}
-            <Link className="biz-mtop__store" to={`/store/${BUSINESS.slug}`}>
+            <Link className="biz-mtop__store" to={`/store/${storeSlug}`}>
               {t('business.nav.store')}
               <Icon name="external" size={14} />
             </Link>
@@ -1061,7 +1078,6 @@ export function BusinessShell({
             </div>
             <div className="biz__badges">
               {badges}
-              <DemoNote />
             </div>
           </motion.header>
 
@@ -1076,54 +1092,6 @@ export function BusinessShell({
         </div>
       </div>
     </div>
-  )
-}
-
-/* -------------------------------------------------------------- demo note */
-
-const DEMO_KEY = 'framespace.business.demoBanner.dismissed'
-
-/**
- * Every number in this area is sample data. That is said once, quietly, in
- * the page head — not as a warning on every panel — and dismissing it is
- * remembered in this browser only.
- */
-function DemoNote() {
-  const { t } = useTranslation()
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return window.localStorage.getItem(DEMO_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
-
-  if (dismissed) return null
-
-  return (
-    <span className="biz-demo" role="note">
-      <span className="biz-demo__dot" aria-hidden="true" />
-      <span className="biz-demo__text">
-        <strong>{t('business.demoBanner.title')}</strong>
-        {t('business.demoBanner.body')}
-      </span>
-      <button
-        type="button"
-        className="biz-demo__close"
-        aria-label={t('business.demoBanner.dismiss')}
-        title={t('business.demoBanner.dismiss')}
-        onClick={() => {
-          setDismissed(true)
-          try {
-            window.localStorage.setItem(DEMO_KEY, '1')
-          } catch {
-            /* private mode: dismissed for this visit only */
-          }
-        }}
-      >
-        <Icon name="close" size={14} />
-      </button>
-    </span>
   )
 }
 

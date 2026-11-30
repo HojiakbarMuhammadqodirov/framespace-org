@@ -1,7 +1,5 @@
-/* Base layer for the new design system. Owns nothing the legacy screens rely
- * on: the old index.css keeps its own @theme names (ink / cream / clay) and
- * its .card/.btn/.field classes, and the legacy app is wrapped in
- * `.legacy-root` which restores its dark surface. */
+/* Base layer for the design system: resets and document-level defaults.
+ * Tokens live in tokens.css, components in components.css. */
 
 @layer base {
   *,
@@ -53,9 +51,9 @@
     outline: none;
   }
 
-  /* Playfair carries the headlines at a book weight; it gets heavier, not
-     better, past 500. Section and card headings at smaller sizes need air,
-     or Cyrillic caps and Uzbek apostrophes collide between lines. */
+  /* Geist carries the headlines at a medium weight with tight tracking.
+     Section and card headings at smaller sizes need air, or Cyrillic caps
+     and Uzbek apostrophes collide between lines. */
   h1,
   h2,
   h3,
@@ -79,16 +77,26 @@
     line-height: var(--lh-display);
   }
 
-  /* The accent word in a headline: Playfair's italic, in the ink accent.
+  /* No slanted type anywhere in the product. Browsers set <em>, <i>,
+     <cite>, <var>, <dfn> and <address> slanted by default; this resets them,
+     and emphasis is carried by weight or the accent colour instead. */
+  em,
+  i,
+  cite,
+  var,
+  dfn,
+  address {
+    font-style: normal;
+  }
+
+  /* The accent words in a headline: same weight, the ink accent colour.
      Written in the copy as *word* and rendered by ui/Accent. */
   h1 em,
   h2 em,
   h3 em,
   .fs-accent {
-    font-style: italic;
     font-weight: inherit;
     color: var(--accent-ink);
-    letter-spacing: -0.005em;
   }
 
   p {
@@ -280,16 +288,6 @@
     background: var(--accent);
     transform-origin: 0 50%;
     z-index: 100;
-  }
-
-  /* ---- legacy quarantine ------------------------------------------------*/
-  /* The pre-redesign screens still render under `/legacy` and expect the old
-     dark surface that index.css used to put on <body>. */
-  .legacy-root {
-    min-height: 100%;
-    background: var(--color-ink, #12100e);
-    color: var(--color-cream, #f4efe7);
-    color-scheme: dark;
   }
 }
 

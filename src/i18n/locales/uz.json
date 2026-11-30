@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "FrameSpace",
-    "tagline": "Xonangiz. 3D da. Hech narsa sotib olishdan oldin.",
+    "tagline": "Haqiqiy mebel, haqiqiy xonalarda.",
     "taglineShort": "Avval koʻring — keyin sotib oling."
   },
   "nav": {
@@ -10,7 +10,7 @@
     "styles": "Uslublar",
     "gallery": "Galereya",
     "pricing": "Narxlar",
-    "forBusiness": "Biznes uchun",
+    "forBusiness": "Doʻkonlar uchun",
     "about": "Biz haqimizda",
     "faq": "Savollar",
     "contact": "Bogʻlanish",
@@ -70,19 +70,22 @@
   },
   "landing": {
     "hero": {
-      "label": "01 — Xonangiz",
-      "title": "Xonangiz. 3D formatida. *Xarid qilishdan oldin.*",
-      "lead": "Xonangizni suratga oling, byudjetni belgilang — va uni haqiqiy mebel bilan jihozlangan holda koʻring. Oʻsha devorlar, oʻsha yorugʻlik.",
-      "ctaUpload": "Suratlarni yuklash",
-      "ctaBuild": "Xonamni 3D da qurish",
+      "label": "Mebel doʻkonlari uchun",
+      "title": "Mebelingiz — *xaridorning xonasida.*",
+      "lead": "Katalogni bir marta yuklang. Xaridor xonasini suratga oladi va unda sizning mebelingizni haqiqiy yorugʻ va soya bilan koʻradi.",
+      "ctaStores": "Doʻkonlar uchun",
+      "ctaTry": "Bitta bepul render",
+      "priceNote": "Doʻkonlar: oyiga {{price}} + buyurtmadan {{rate}}. Xaridorlar: birinchi render bepul.",
+      "stageLabel": "Jonli 3D xona. Aylantirish uchun torting.",
       "ctaPhone": "Telefonda davom etish",
-      "desktopNote": "Xonani suratga olish uchun telefon kamerasi kerak. Kompyuterda suratlarni yuklang yoki xonani oʻlchamlaridan quring.",
+      "qrTitle": "Telefonda oching",
+      "qrBody": "Buni skanerlang — suratga olish jarayoni telefoningizda, oʻsha akkaunt bilan ochiladi.",
       "beforeLabel": "Hozir",
       "afterLabel": "Taklif",
       "dragHint": "Solishtirish uchun suring",
       "filmHint": "Aylantirish uchun suring",
-      "qrTitle": "Telefonda oching",
-      "qrBody": "Buni skanerlang — suratga olish jarayoni telefoningizda, oʻsha akkaunt bilan ochiladi.",
+      "liveBadge": "Jonli 3D",
+      "styleGroup": "Xona uslubi",
       "styleChips": [
         {
           "key": "minimal",
@@ -101,214 +104,168 @@
           "label": "Klassik"
         }
       ],
+      "desktopNote": "Xonani suratga olish uchun telefon kamerasi kerak. Kompyuterda suratlarni yuklang yoki xonani oʻlchamlaridan quring.",
       "ctaCamera": "Xonani suratga olish",
-      "liveBadge": "Jonli 3D",
-      "styleGroup": "Xona uslubi"
+      "ctaUpload": "Suratlarni yuklash"
     },
     "steps": {
-      "label": "02 — Qanday ishlaydi",
-      "title": "Uch qadam, *taxminan toʻrt daqiqa.*",
-      "lead": "Ruletka ham, chizma ham, dizayner bilan uchrashuv ham kerak emas.",
+      "label": "Qanday ishlaydi",
+      "title": "Bitta surat. *Haqiqiy mebel.* Haqiqiy yorugʻ.",
+      "lead": "Xaridoringiz nima qiladi — uch qadamda.",
       "items": [
         {
-          "index": "01",
-          "title": "Xonani suratga oling",
-          "body": "Bir joyda turib aylaning — olti-yetti surat. Ilova har bir devorni navbat bilan aytadi va telefon qay tomonga qaraganini yozib boradi, shunda keyin hech narsa taxmin qilinmaydi."
+          "title": "Suratni yuklash",
+          "body": "Xonaning bitta surati: hozir olingan yoki galereyadagi."
         },
         {
-          "index": "02",
-          "title": "Uslub va byudjetni tanlang",
-          "body": "Avval koʻrinishni tanlaysiz, keyin qancha sarflashga tayyorligingizni. Mebel roʻyxati shu raqamga qarab hisoblanadi va undan jimgina oshib ketmaydi."
+          "title": "Jihozlash",
+          "body": "Suratga haqiqiy doʻkonlardagi haqiqiy buyumlar xonaning yorugʻiga mos joylashadi."
         },
         {
-          "index": "03",
-          "title": "Xonaning oʻzida koʻring",
-          "body": "Oʻz suratlaringiz yangi uslubda qaytadi — oʻsha devorlar, oʻsha derazalar, oʻsha kunduzgi yorugʻlik. Keyin telefonni xonaga qarating va ichiga qarab aylaning."
-        }
-      ]
-    },
-    "catalog": {
-      "label": "03 — Katalog",
-      "title": "Mebel yassi suratda emas, *haqiqiy 3D da.*",
-      "lead": "Buyumni aylantiring, ostiga qarang — keyin oʻz xonangizga qoʻying va haqiqatan sigʻadimi, koʻring.",
-      "cta": "Katalogni ochish",
-      "hint": "Har bir buyum — haqiqiy 3D model",
-      "prev": "Oldingi buyumlar",
-      "next": "Keyingi buyumlar"
-    },
-    "ai": {
-      "label": "04 — Taklif",
-      "title": "Suratlar kiradi. *Narxlangan xona chiqadi.*",
-      "lead": "Avval xona oʻqiladi — oʻlchamlar, derazalar, eshiklar, radiatorlar, yorugʻlik qayerdan tushishi — va dizayn qimirlamaydigan narsalar atrofida quriladi.",
-      "stages": [
-        "Xona oʻqilmoqda",
-        "Mebel joylashtirilmoqda",
-        "Yorugʻlik hisoblanmoqda",
-        "Roʻyxat narxlanmoqda"
-      ],
-      "outputs": [
-        {
-          "title": "Mebel, narxi bilan",
-          "body": "Har bir buyum real bozor narxi, soni va xonadagi oʻrni bilan — hamda byudjetingizga solishtirilgan umumiy summa."
-        },
-        {
-          "title": "Yorugʻlik, yoʻnalishi bilan",
-          "body": "Kunduzgi yorugʻlik qayerga tushadi, nima qoʻshish kerak va qanday rang haroratida. Renderlarda derazangiz oʻz joyida qoladi."
-        },
-        {
-          "title": "Rozetka va elektr",
-          "body": "Qayerga rozetka kerak, nimani koʻchirish kerak va narigi devordagi chiroq sizga qancha kabelga tushadi."
-        }
-      ]
-    },
-    "live": {
-      "label": "05 — Oʻzingiz koʻring",
-      "title": "Hali sotib olmagan *xonangizda turing.*",
-      "lead": "Suratga olgan joyingizga qayting, oʻsha tomonga qarang va Start bosing. Telefon sizning haqiqiy xonangizni jonli, yangi dizaynda koʻrsatadi — aylansangiz, dizayn ham siz bilan aylanadi.",
-      "steps": [
-        {
-          "title": "Oʻsha joyga qayting",
-          "body": "Birinchi olgan suratingiz tayanch nuqta. Ilova siz qay tomonga qaraganingizni biladi."
-        },
-        {
-          "title": "Koʻrsatkich boʻyicha moslang",
-          "body": "Oʻsha suratning sharpasi va yoʻnalish lentasi moslashga yordam beradi. Taxminan oʻn daraja ichida Start ochiladi."
-        },
-        {
-          "title": "Start bosing va qarang",
-          "body": "Telefonni burang — yangi xona ham buriladi. Yuqoriga egsangiz shift koʻrinadi. Bosib turing — xona hozirgi holida koʻrinadi."
+          "title": "Koʻzdan kechirish",
+          "body": "Yorugʻni oʻzgartiring, 3D da aylanib chiqing va yoqqanini buyurtma qiling."
         }
       ],
-      "mobileOnly": "Telefonda ishlaydi — kamera va kompas kerak. Kompyuterda buning oʻrniga QR kod koʻrsatamiz.",
-      "cta": "Telefonda sinab koʻring"
+      "pending": "Video tez orada",
+      "play": "Videoni ijro etish",
+      "pause": "Videoni toʻxtatish"
     },
-    "business": {
-      "label": "06 — Biznes uchun",
-      "title": "Butun katalogingiz, 3D da, *mijozning oʻz xonasida.*",
-      "lead": "Har bir mebel brendi va doʻkoni oʻz paneli va oʻz 3D katalogiga ega boʻladi. Mahsulotni bir marta yuklang — mijozlar uni aylantiradi, filtrlaydi va oʻzi yashaydigan xonaga qoʻyadi.",
-      "points": [
-        {
-          "title": "Oʻz boshqaruv panelingiz",
-          "body": "Mahsulotlar, narxlar, qoldiq va teglar. Ommaviy yuklang, qaysi buyum ochilgani va aylantirilganini koʻring."
+    "light": {
+      "label": "Yorugʻ va ob-havo",
+      "title": "Yorugʻni *renderdan oldin tanlang.*",
+      "lead": "Ertalabki quyosh, bulutli tush yoki chiroqlar yoqilgan kech. Mebel siz tanlagan paytning yorugʻi va soyasi bilan chiziladi.",
+      "group": "Kun vaqti",
+      "presets": {
+        "morning": "Ertalab",
+        "noon": "Tush",
+        "golden": "Oltin soat",
+        "overcast": "Bulutli",
+        "evening": "Kechqurun"
+      },
+      "note": "Illyustratsiya. Haqiqiy render xaridorning oʻz suratidagi yorugʻni oʻzgartiradi."
+    },
+    "stores": {
+      "label": "Doʻkonlar uchun",
+      "title": "Oyiga *{{price}}* evaziga 3D shourum.",
+      "lead": "Va FrameSpace orqali berilgan har bir buyurtmadan {{rate}}. Komissiya faqat sotganingizda olinadi.",
+      "items": {
+        "storefront": {
+          "title": "Vitrina",
+          "body": "Sizning nomingizdagi doʻkon sahifasi va katalog — istalgan joyda ulashsa boʻladigan havola bilan."
         },
-        {
-          "title": "PDF emas, 3D katalog",
-          "body": "Har bir mahsulot mijoz aylantira oladigan modelga aylanadi — va uni oʻz divani yoniga qoʻyib koʻradi."
+        "photoTo3d": {
+          "title": "Suratdan 3D",
+          "body": "Mahsulot suratlarini yuklang va realistik 3D model oling. Oyiga {{models}} ta kiritilgan."
         },
-        {
-          "title": "Koʻrish emas, joylashtirish",
-          "body": "Buyum necha marta haqiqiy xonaga qoʻyilganini koʻrasiz — odam doʻkonga kirishidan oldingi eng muhim signal."
+        "leads": {
+          "title": "Buyurtmalar va murojaatlar",
+          "body": "Xaridorlar xonasidan kelgan har bir buyurtma va savol bitta joyda."
         },
-        {
-          "title": "Sizning brendingiz",
-          "body": "Sizning logotipingiz, ranglaringiz, oʻz katalog sahifangiz. U bizning emas, sizning doʻkoningizdek koʻrinadi."
+        "analytics": {
+          "title": "Analitika",
+          "body": "Qaysi buyumlar koʻrilgani, xonaga qoʻyilgani va buyurtma qilinganini koʻring."
         }
-      ],
-      "note": "Oʻzbekistonda hozircha bunday narsa yoʻq.",
-      "cta": "Pilot haqida gaplashamiz"
+      },
+      "exampleLabel": "Misol",
+      "example": "FrameSpace orqali buyurtma qilingan {{order}} turadigan divan uchun siz {{fee}} toʻlaysiz.",
+      "included": "Shourumingiz uchun oyiga {{renders}} ta render kiritilgan.",
+      "cta": "Doʻkon tarifi",
+      "contact": "Bizga yozing"
     },
     "pricing": {
-      "label": "07 — Narxlar",
-      "title": "Bepul boshlang. *Toʻlashga arzigandagina toʻlang.*",
-      "lead": "Bitta xona — bepul. Narxlar soʻmda va hammasini oʻz ichiga oladi.",
-      "popular": "Eng koʻp tanlanadi",
-      "plans": [
-        {
-          "name": "Bepul",
-          "price": "0",
-          "period": "soʻm",
-          "description": "Bitta xona, boshidan oxirigacha, akkauntsiz.",
-          "features": [
-            "1 ta xona dizayni",
-            "4 ta burchak renderi",
-            "Narxlangan mebel roʻyxati",
-            "360° aylanma koʻrinish",
-            "Oʻzingiz koʻring — 60 soniya"
-          ],
-          "cta": "Bepul boshlash"
+      "label": "Narxlar",
+      "title": "Oylik. *Kutilmagan toʻlovlarsiz.*",
+      "lead": "Doʻkon belgilangan summa va kichik komissiya toʻlaydi. Xaridor bepul boshlaydi.",
+      "storeKicker": "Doʻkonlar uchun",
+      "shopperKicker": "Xaridorlar uchun",
+      "perMonth": "/ oy",
+      "free": "Bepul",
+      "commission": "+ FrameSpace orqali buyurtmadan {{rate}}",
+      "rendersMonth": "Oyiga {{count}} ta render",
+      "rendersOnce": "{{count}} ta bepul render",
+      "models": "Oyiga {{count}} ta 3D model",
+      "plans": {
+        "store": {
+          "name": "Doʻkon",
+          "desc": "Mebel doʻkoniga 3D da sotish uchun kerak boʻlgan hamma narsa.",
+          "cta": "Doʻkonni ulash"
         },
-        {
+        "free": {
+          "name": "Free",
+          "desc": "Bitta surat, bitta render. Qanday ishlashini koʻring.",
+          "cta": "Bitta bepul render"
+        },
+        "pro": {
           "name": "Pro",
-          "price": "99 000",
-          "period": "soʻm / oy",
-          "description": "Butun kvartira uchun va bir necha bor fikr oʻzgartirish uchun.",
-          "features": [
-            "Oyiga 20 ta xona dizayni",
-            "Har biriga 4 tagacha uslub varianti",
-            "3D xona quruvchi",
-            "Oʻzingiz koʻring — cheksiz",
-            "PDF muudbord va ulashish havolalari",
-            "Loyihalar akkauntda saqlanadi"
-          ],
+          "desc": "Yorugʻni oʻzgartirish, 3D va HD eksport.",
           "cta": "Pro ni tanlash"
         },
-        {
-          "name": "Studio",
-          "price": "299 000",
-          "period": "soʻm / oy",
-          "description": "Mijoz uchun ishlaydigan dizayner va taʼmir jamoalari uchun.",
-          "features": [
-            "Cheksiz xona dizayni",
-            "Mijozga tayyor PDF eksport",
-            "Ulashilgan natijalarda sizning logotipingiz",
-            "Navbatsiz generatsiya",
-            "Uch nafar jamoa aʼzosi"
-          ],
-          "cta": "Studio ni tanlash"
+        "premium": {
+          "name": "Premium",
+          "desc": "VR, AR va butun uy.",
+          "cta": "Premium ni tanlash"
         }
-      ],
-      "note": "Mebel brendlari va doʻkonlari uchun narx alohida — «Biznes uchun» boʻlimiga qarang."
+      },
+      "features": {
+        "photoRender": "Haqiqiy mebel bilan suratdan render",
+        "relight": "Kun vaqti va ob-havo",
+        "room3d": "Xonaning 3D koʻrinishi va konstruktor",
+        "hdExport": "HD eksport",
+        "vrAr": "Telefon giroskopi bilan VR va AR",
+        "fullHouse": "Butun uy renderi",
+        "storefront": "Vitrina va katalog",
+        "photoTo3d": "Mahsulot suratlaridan 3D modellar",
+        "leads": "Buyurtmalar va murojaatlar",
+        "analytics": "Analitika"
+      },
+      "note": "Narxlar AQSh dollarida, toʻlov har oy.",
+      "notIncluded": "Kirmaydi:"
     },
     "faq": {
-      "label": "08 — Savollar",
-      "title": "Odamlar haqiqatan soʻraydigan savollar.",
+      "label": "Savollar",
+      "title": "Yaxshi savollar.",
       "items": [
         {
-          "q": "Xonani oʻlchashim kerakmi?",
-          "a": "Yoʻq. Oʻlchamlar suratlardan chamalanadi — eshik balandligi, rozetkalar va pol taxtalari masshtabni ochib beradi. Bu chama qanchalik ishonchli ekani sizga aytiladi, xohlasangiz 3D quruvchida tuzatasiz."
+          "q": "Doʻkon qancha toʻlaydi?",
+          "a": "Oyiga {{price}} va FrameSpace orqali berilgan har bir buyurtmadan {{rate}}. Boshqa joyda boʻlgan sotuvlardan komissiya olinmaydi."
         },
         {
-          "q": "Bu mening devorlarimmi yoki boshqa birovning xonasi suratimi?",
-          "a": "Sizniki. Har bir render — sizning oʻz suratingiz, qayta boʻyalgani. Devor oʻrinlari, deraza, eshik va yorugʻlik tushish yoʻnalishi qayerda boʻlsa, oʻsha yerda qoladi."
+          "q": "Mahsulot surati qanday qilib 3D modelga aylanadi?",
+          "a": "Mahsulotning bir necha tomondan olingan aniq suratlarini yuklang — FrameSpace ulardan katalogingiz uchun 3D model yasaydi. Doʻkon tarifiga oyiga {{models}} ta model kiradi."
         },
         {
-          "q": "Mebelni haqiqatan sotib olsam boʻladimi?",
-          "a": "Roʻyxat real bozor narxlari bilan keladi, shuning uchun byudjet maʼnoga ega boʻladi. Buyum biz bilan ishlayotgan doʻkon katalogida boʻlsa, toʻgʼridan-toʻgʼri havola qilinadi. Qolgani esa istalgan doʻkonga olib borsa boʻladigan spetsifikatsiya."
+          "q": "Xaridorlar mebelimni qayerda koʻradi?",
+          "a": "FrameSpaceʼdagi oʻz xonalarida va doʻkoningiz sahifasida — unga saytingiz va ijtimoiy tarmoqlardan havola berishingiz mumkin."
         },
         {
-          "q": "«Oʻzingiz koʻring» iPhone da ishlaydimi?",
-          "a": "Ha. U kamera va harakat sensorlarini soʻraydi, iOS esa buni berish uchun bosishingizni talab qiladi. Telefon eski boʻlsa yoki internet boʻlmasa, renderlardan yigʻilgan 360° panoramaga tushadi — u hamma joyda ishlaydi."
+          "q": "Xaridor bepul nima qila oladi?",
+          "a": "Xonaning bitta suratini yuklab, haqiqiy mebel qoʻyilgan bitta render olishi mumkin. Kun vaqti va ob-havoni renderdan oldin tanlasa boʻladi."
         },
         {
-          "q": "Byudjetim aniq boʻlmasa-chi?",
-          "a": "Boʻsh qoldiring. Baribir halol umumiy summa olasiz — eng arzon topilgan narsa emas, odatdagi chakana narx oraligʻining oʻrtasi boʻyicha."
+          "q": "Pro va Premium nima beradi?",
+          "a": "Pro (oyiga {{pro}}) — renderdan keyin yorugʻni oʻzgartirish, xonaning 3D koʻrinishi va konstruktor, HD eksport. Premium (oyiga {{premium}}) — bularga qoʻshimcha telefon giroskopi bilan VR va AR hamda butun uy renderi."
         },
         {
-          "q": "Suratlarimni saqlab qolasizmi?",
-          "a": "Loyihalaringiz akkauntingizda saqlanadi, shunda qaytib kelasiz — va istalgan loyihani, suratlari bilan birga, xohlagan paytda oʻchirasiz. Akkauntsiz esa siz soʻragan bitta generatsiyadan boshqa hech narsa qurilmangizdan chiqmaydi."
+          "q": "Xaridorlarning suratlari saqlanadimi?",
+          "a": "Loyihalar xaridorning akkauntida saqlanadi, shunda ularga qaytish mumkin. Istalgan loyihani suratlari bilan birga istalgan vaqtda oʻchirish mumkin."
         }
       ]
     },
+    "closing": {
+      "title": "Katalogingizni *haqiqiy xonalarga* olib kiring.",
+      "lead": "Doʻkonni oching, mahsulotlarni yuklang, havolani ulashing."
+    },
     "footer": {
-      "tagline": "Xonangiz. 3D da. Hech narsa sotib olishdan oldin.",
-      "product": "Mahsulot",
+      "tagline": "Haqiqiy mebel, haqiqiy xonalarda.",
+      "stores": "Doʻkonlar uchun",
+      "shoppers": "Xaridorlar uchun",
       "company": "Kompaniya",
       "legal": "Huquqiy",
       "rights": "Barcha huquqlar himoyalangan.",
       "madeIn": "Toshkentda yaratilgan.",
       "terms": "Shartlar",
-      "privacy": "Maxfiylik"
-    },
-    "proof": {
-      "title": "Raqamlarda",
-      "styles": "interyer uslubi",
-      "items": "katalogdagi buyum",
-      "stores": "hamkor doʻkon",
-      "speed": "daqiqada tayyor loyiha"
-    },
-    "closing": {
-      "title": "Xonangizni bugun *yangi koʻrinishda* koʻring.",
-      "lead": "Bir necha surat — va xonangiz tanlangan uslubda, haqiqiy mebel bilan tayyor."
+      "privacy": "Maxfiylik",
+      "signupStore": "Doʻkon ochish"
     }
   },
   "styleguide": {

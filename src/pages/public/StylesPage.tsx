@@ -97,7 +97,7 @@ const CSS = `
 }
 .sp-row__head { display: flex; align-items: baseline; gap: var(--s4); }
 .sp-row__num {
-  font-family: var(--font-display); font-style: italic; font-weight: 400;
+  font-family: var(--font-display); font-weight: 500;
   font-size: var(--step-3); line-height: 1; color: var(--accent-ink);
 }
 .sp-row__name {
@@ -105,7 +105,7 @@ const CSS = `
   font-size: var(--step-4); line-height: var(--lh-display); letter-spacing: var(--tracking-display);
   color: var(--text-strong);
 }
-.sp-row__mood { margin-top: var(--s4); font-family: var(--font-display); font-style: italic; font-size: var(--step-1); color: var(--text); }
+.sp-row__mood { margin-top: var(--s4); font-family: var(--font-display); font-size: var(--step-1); color: var(--text); }
 .sp-row__blurb { margin-top: var(--s3); color: var(--text-muted); max-width: 42ch; }
 
 .sp-spec { margin-top: var(--s8); display: grid; gap: var(--s6); }

@@ -1,11 +1,13 @@
 import { Fragment, useEffect, useMemo } from 'react'
+import * as THREE from 'three'
 import { Instance, Instances } from '@react-three/drei'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 
 import { FIXTURE_SIZE, findWall, wallPoint } from '@/features/room-builder/geometry'
 import { useBuilder } from '@/features/room-builder/store'
-import type { Fixture, LightingPreset, Wall } from '@/features/room-builder/types'
+import type { Fixture, Wall } from '@/features/room-builder/types'
 import { armDrag } from './dragIntent'
+import { useLightingRig } from './Daylight'
 import { useKit } from './kit'
 
 /**
@@ -79,26 +81,30 @@ function Outline({ p }: { p: Placed }) {
   )
 }
 
-/** What the sky outside looks like per lighting preset; multiplies the view. */
-const SKY_TINT: Record<LightingPreset, string> = {
-  morning: '#fff1dc',
-  afternoon: '#ffffff',
-  evening: '#f2a56f',
-  lamps: '#1d2740',
-}
-
 function WindowUnit({ p }: { p: Placed }) {
-  const { geo, mats } = useKit()
+  const { geo, mats, tier } = useKit()
   const frame = 0.06
   const bar = 0.035
+  const w = p.w + frame * 2
+  const h = p.h + frame * 2
   return (
     <group position={[p.x, p.y, p.z]} rotation={[0, p.wall.angle, 0]} onPointerDown={onGrab(p.fixture.id)}>
-      {/* Reveal: the frame sits proud of the wall and throws a thin shadow. */}
-      <mesh geometry={geo.box} material={mats.trim} scale={[p.w + frame * 2, p.h + frame * 2, 0.07]} castShadow />
-      <mesh geometry={geo.plane} material={mats.glass} position={[0, 0, 0.037]} scale={[p.w, p.h, 1]} />
+      {/* Reveal: four members, not a solid board — sunlight comes through the
+          middle, and the frame throws its shadow into the sunlit patch. */}
+      <mesh geometry={geo.box} material={mats.trim} position={[0, (h - frame) / 2, 0]} scale={[w, frame, 0.07]} castShadow />
+      <mesh geometry={geo.box} material={mats.trim} position={[0, -(h - frame) / 2, 0]} scale={[w, frame, 0.07]} castShadow />
+      <mesh geometry={geo.box} material={mats.trim} position={[-(w - frame) / 2, 0, 0]} scale={[frame, p.h, 0.07]} castShadow />
+      <mesh geometry={geo.box} material={mats.trim} position={[(w - frame) / 2, 0, 0]} scale={[frame, p.h, 0.07]} castShadow />
+      <mesh
+        geometry={geo.plane}
+        material={tier === 'high' ? mats.glassMask : mats.glass}
+        position={[0, 0, 0.037]}
+        scale={[p.w, p.h, 1]}
+        renderOrder={tier === 'high' ? 1 : 0}
+      />
       {/* Two casements and a transom: a window, not a hole. */}
-      <mesh geometry={geo.box} material={mats.trim} position={[0, 0, 0.05]} scale={[bar, p.h, 0.03]} />
-      <mesh geometry={geo.box} material={mats.trim} position={[0, p.h * 0.22, 0.05]} scale={[p.w, bar * 0.8, 0.03]} />
+      <mesh geometry={geo.box} material={mats.trim} position={[0, 0, 0.05]} scale={[bar, p.h, 0.03]} castShadow />
+      <mesh geometry={geo.box} material={mats.trim} position={[0, p.h * 0.22, 0.05]} scale={[p.w, bar * 0.8, 0.03]} castShadow />
       {/* Sill board. */}
       <mesh
         geometry={geo.box}
@@ -152,18 +158,20 @@ function RadiatorUnit({ p }: { p: Placed }) {
   )
 }
 
+const WHITE = new THREE.Color('#ffffff')
+
 export function Fixtures({ walls }: { walls: Wall[] }) {
   const { geo, mats } = useKit()
   const placed = usePlacedFixtures(walls)
   const selection = useBuilder((s) => s.selection)
-  const lighting = useBuilder((s) => s.scene.lighting)
+  const rig = useLightingRig()
   const invalidate = useThree((state) => state.invalidate)
 
-  // The view through the glass follows the time of day.
+  // Low tier: the painted view through the glass follows the sky's colour.
   useEffect(() => {
-    mats.glass.color.set(SKY_TINT[lighting])
+    mats.glass.color.set(rig.window.horizon).lerp(WHITE, 0.45 * rig.daylight)
     invalidate()
-  }, [mats, lighting, invalidate])
+  }, [mats, rig, invalidate])
 
   const sockets = placed.filter((p) => p.fixture.kind === 'socket')
   const rest = placed.filter((p) => p.fixture.kind !== 'socket')

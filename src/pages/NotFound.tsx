@@ -29,7 +29,7 @@ const CSS = `
   color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
-.nf__code em { font-style: italic; color: var(--accent-ink); }
+.nf__code em { color: var(--accent-ink); }
 .nf__title {
   margin-top: var(--s8);
   font-family: var(--font-display);

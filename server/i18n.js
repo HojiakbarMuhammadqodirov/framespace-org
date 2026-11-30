@@ -421,3 +421,69 @@ export const CATALOGUE_COPY = {
     placement: { uz: 'Toʻrtala devor va plintuslar.', ru: 'Все четыре стены и плинтусы.', en: 'All four walls plus trim.' },
   },
 }
+
+// ------------------------------------------------------------ /api/furnish
+// Copy for the demo plan (no ANTHROPIC_API_KEY) and the furnish errors. The
+// live plan is written by Claude in the user's language.
+export const FURNISH_COPY = {
+  uz: {
+    summary: (style, n) =>
+      `${style} uslubida ${n} ta buyum tanlandi: xonaning boʻsh devorlari va yorugʻligiga qarab, oʻlchami sigʻadiganlari. Namunaviy rejim — haqiqiy AI tahlili kalitlar ulanganda ishlaydi.`,
+    features: ['Deraza', 'Eshik', 'Pol qoplamasi'],
+    lightingNotes: 'Kunduzgi yorugʻlik derazadan tushadi.',
+    placements: {
+      main: 'Orqa devorga, kadr markazida',
+      front: 'Asosiy buyum oldida, markazda',
+      left: 'Chap burchakda',
+      right: 'Oʻng devor yonida',
+      corner: 'Oʻng burchakda, deraza yonida',
+      requested: 'Siz tanlagan buyum — boʻsh joyga',
+    },
+    reason: 'Uslubga mos va xonaga sigʻadi.',
+    photoMissing: 'Xona suratini yuboring.',
+    photoInvalid: 'Surat JPEG, PNG yoki WebP boʻlishi kerak.',
+    photoLarge: 'Surat juda katta. Kichikroq surat yuboring.',
+    expired: 'Bu natijaning asl surati saqlanmagan (muddati oʻtgan). Yangi surat yuklang.',
+    noImage: 'Mebel tanlandi, lekin rasm chiqmadi. Qayta urinib koʻring.',
+  },
+  ru: {
+    summary: (style, n) =>
+      `Подобрано ${n} предметов в стиле «${style}»: по свободным стенам и свету в комнате, только то, что помещается по размеру. Демо-режим — настоящий ИИ-анализ работает, когда подключены ключи.`,
+    features: ['Окно', 'Дверь', 'Напольное покрытие'],
+    lightingNotes: 'Дневной свет падает из окна.',
+    placements: {
+      main: 'У задней стены, по центру кадра',
+      front: 'Перед главным предметом, по центру',
+      left: 'В левом углу',
+      right: 'У правой стены',
+      corner: 'В правом углу у окна',
+      requested: 'Выбранный вами предмет — на свободное место',
+    },
+    reason: 'Подходит к стилю и помещается в комнату.',
+    photoMissing: 'Пришлите фото комнаты.',
+    photoInvalid: 'Фото должно быть в формате JPEG, PNG или WebP.',
+    photoLarge: 'Фото слишком большое. Пришлите фото поменьше.',
+    expired: 'Исходное фото для этого результата больше не хранится. Загрузите фото заново.',
+    noImage: 'Мебель подобрана, но изображение не пришло. Попробуйте ещё раз.',
+  },
+  en: {
+    summary: (style, n) =>
+      `${n} pieces chosen in a ${style} style: picked for the free walls and the light in this room, and only ones that fit. Demo mode — the real AI analysis runs once the provider keys are set.`,
+    features: ['Window', 'Door', 'Flooring'],
+    lightingNotes: 'Daylight comes in through the window.',
+    placements: {
+      main: 'Against the back wall, centred in the frame',
+      front: 'In front of the main piece, centred',
+      left: 'In the left corner',
+      right: 'Along the right wall',
+      corner: 'In the right corner by the window',
+      requested: 'The piece you chose, in the free space',
+    },
+    reason: 'Suits the style and fits the room.',
+    photoMissing: 'Send a photo of the room.',
+    photoInvalid: 'The photo must be JPEG, PNG or WebP.',
+    photoLarge: 'The photo is too large. Send a smaller one.',
+    expired: 'The original photo for this result is no longer stored. Upload the photo again.',
+    noImage: 'The furniture was chosen but no image came back. Try again.',
+  },
+}

@@ -1,186 +1,154 @@
-import type { ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router'
 
+import { Accent } from '@/ui/Accent'
 import { ButtonLink } from '@/ui/Button'
 import { Reveal, RevealGroup, RevealItem } from '@/ui/Reveal'
-import { Accent } from '@/ui/Accent'
-import { EASE_FLUID } from '@/design/scroll'
+import { STORES_PAGE, STORE_FEATURE_ORDER, planCopyValues } from './plans'
 
 /**
- * §5 — the inverted "for business" block.
+ * For stores — the economics and what the fee buys.
  *
- * `data-surface="inverse"` is already wired in tokens.css: it flips every
- * semantic token to the dark palette for this subtree, so nothing below needs
- * a single hard-coded colour.
- *
- * The panel arrives as a distinct surface rather than just fading in: it
- * scales up from 96% with a matching opacity rise as it enters the viewport,
- * transform-origin pinned to the top edge so it reads as a plate settling
- * into place — `.fs-biz` already clips overflow, so the scale never peeks
- * past the section's own edges. The four points then stagger in underneath
- * via the existing `RevealGroup`/`RevealItem` viewport choreography.
- *
- * The four points are an editorial index — numbered rows under hairlines,
- * two columns on a wide screen, one compact list on a phone.
+ * The only dark surface on the page, so the business case reads as its own
+ * room. Left: the price as the headline, the commission right under it, and
+ * a worked example so "2%" turns into a real number. Right: the four things
+ * a store gets, as a quiet numbered list. Every figure comes from
+ * server/plans.js through `planCopyValues`.
  */
 
-/** The panel's own arrival: a scale + opacity settle, once, on first view. */
-function PanelArrive({ children }: { children: ReactNode }) {
-  const reduced = useReducedMotion()
-  if (reduced) return <>{children}</>
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 32 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-10% 0px' }}
-      transition={{ duration: 0.85, ease: EASE_FLUID }}
-      
-    >
-      {children}
-    </motion.div>
-  )
-}
-
-type Point = { title: string; body: string }
+type Item = { title: string; body: string }
 
 const CSS = `
-.fs-biz {
+.fsb { padding-block: var(--section-y); }
+.fsb__panel {
   position: relative;
   overflow: hidden;
-  padding-block: var(--section-y);
+  border-radius: 36px;
+  padding: clamp(2rem, 1rem + 5vw, 5.5rem) clamp(1.25rem, 0.5rem + 4vw, 5rem);
+  box-shadow: var(--shadow-float);
 }
-.fs-biz::before {
-  /* One warm light source in the top corner, so the dark plate has depth
-     instead of reading as a flat fill. */
+.fsb__panel::before {
   content: '';
   position: absolute;
-  inset: -30% -25% auto auto;
-  width: min(70vw, 820px);
+  inset: -30% auto auto -20%;
+  width: 70%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 62%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%);
   pointer-events: none;
 }
-.fs-biz__points {
-  list-style: none;
-  padding: 0;
-  margin: var(--s8) 0 0;
-  display: grid;
-  gap: 0;
+.fsb__grid { position: relative; display: grid; gap: var(--s16); }
+@media (min-width: 960px) {
+  .fsb__grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(3rem, 6vw, 7rem); }
 }
-.fs-biz__point {
+.fsb__lead-col { display: grid; gap: var(--s5); align-content: start; }
+.fsb__title { font-size: var(--step-4); max-width: 13ch; }
+:lang(ru) .fsb__title { max-width: 15ch; }
+.fsb__example {
+  margin-top: var(--s6);
+  padding: var(--s5) var(--s6);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
-  column-gap: var(--s2);
-  row-gap: var(--s2);
-  padding-block: var(--s5);
-  border-top: 1px solid var(--border-strong);
+  gap: var(--s2);
 }
-.fs-biz__point h3, .fs-biz__point h4 { font-size: 1.1875rem; }
-.fs-biz__point p { grid-column: 2; color: var(--text-muted); font-size: 0.9375rem; line-height: 1.55; }
-.fs-biz__index { color: var(--accent-ink); padding-top: 0.45em; }
-.fs-biz__foot {
-  margin-top: var(--s8);
+.fsb__example-label {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.fsb__example p { color: var(--text); font-size: var(--step-1); line-height: 1.45; }
+.fsb__ctas { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s6); }
+
+.fsb__list { display: grid; }
+.fsb__item {
   display: grid;
-  gap: var(--s6);
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--s4);
+  padding-block: var(--s6);
+  border-top: 1px solid var(--hairline);
 }
-.fs-biz__note {
-  font-family: var(--font-display);
-  font-style: italic;
+.fsb__item:last-child { border-bottom: 1px solid var(--hairline); }
+.fsb__num {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-mono);
+  color: var(--accent-ink);
+  padding-top: 0.35em;
+}
+.fsb__item h3, .fsb__item h4 {
   font-size: var(--step-2);
-  font-weight: 400;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-heading);
   color: var(--text-strong);
-  max-width: 26ch;
-  padding-left: var(--s5);
-  border-left: 2px solid var(--accent);
 }
-@media (min-width: 768px) {
-  .fs-biz__points {
-    margin-top: var(--section-gap);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--s10);
-  }
-  .fs-biz__point { padding-block: var(--s6); grid-template-columns: 3rem minmax(0, 1fr); }
-  .fs-biz__point h3, .fs-biz__point h4 { font-size: var(--step-2); }
-  .fs-biz__point p { font-size: var(--step-0); line-height: 1.6; max-width: 44ch; }
-  .fs-biz__foot {
-    margin-top: var(--section-gap);
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: var(--s10);
-  }
-  .fs-biz__note { font-size: var(--step-3); line-height: 1.2; max-width: 24ch; padding-left: var(--s6); }
-}
+.fsb__item p { margin-top: var(--s2); color: var(--text-muted); max-width: 44ch; }
+.fsb__included { margin-top: var(--s6); color: var(--text-muted); font-size: var(--step--1); }
 `
 
 export function ForBusiness({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = {}) {
-  const { t } = useTranslation()
-  const { pathname } = useLocation()
-  // On the landing page the CTA leads to the full pitch; on the pitch page
-  // itself it is the sign-up.
-  const onPitchPage = pathname.replace(/\/+$/, '') === '/for-business'
+  const { t, i18n } = useTranslation()
   const Title = `h${headingLevel}` as 'h2' | 'h3'
-  const Point = `h${headingLevel + 1}` as 'h3' | 'h4'
-
-  const raw = t('landing.business.points', { returnObjects: true }) as unknown
-  const points: Point[] = Array.isArray(raw) ? (raw as Point[]) : []
+  const ItemTitle = `h${headingLevel + 1}` as 'h3' | 'h4'
+  const values = planCopyValues(i18n.language)
 
   return (
-    <section
-      className="fs-biz"
-      data-surface="inverse"
-      aria-labelledby="fs-business-title"
-    >
-      <style href="fs-landing-business" precedence="medium">
-        {CSS}
-      </style>
-
-      <PanelArrive>
-        <div className="fs-container" style={{ position: 'relative' }}>
-          <Reveal className="fs-sec-head">
-            <div className="fs-sec-head__main">
-              <span className="fs-eyebrow"><span className="fs-eyebrow__dot" aria-hidden="true" />{t('landing.business.label')}</span>
-              <Title id="fs-business-title" className="fs-h2" style={{ maxWidth: '18ch' }}>
-                <Accent text={t('landing.business.title')} />
+    <section className="fsb" id="for-stores" aria-labelledby="fsb-title">
+      <style href="fs-landing-stores" precedence="medium">{CSS}</style>
+      <div className="fs-container">
+        <div className="fsb__panel" data-surface="inverse">
+          <div className="fsb__grid">
+            <Reveal className="fsb__lead-col">
+              <span className="fs-label">{t('landing.stores.label')}</span>
+              <Title id="fsb-title" className="fs-h2 fsb__title">
+                <Accent text={t('landing.stores.title', values)} />
               </Title>
-            </div>
-            <p className="fs-lead" style={{ maxWidth: '42ch' }}>{t('landing.business.lead')}</p>
-          </Reveal>
+              <p className="fs-lead" style={{ maxWidth: '40ch' }}>
+                {t('landing.stores.lead', values)}
+              </p>
 
-          <RevealGroup>
-            <ul className="fs-biz__points">
-              {points.map((point, i) => (
-                <li key={point.title}>
-                  <RevealItem className="fs-biz__point">
-                    <span className="fs-label fs-biz__index">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <Point>{point.title}</Point>
-                    <p>{point.body}</p>
-                  </RevealItem>
-                </li>
-              ))}
-            </ul>
-          </RevealGroup>
+              <div className="fsb__example">
+                <span className="fsb__example-label">{t('landing.stores.exampleLabel')}</span>
+                <p>{t('landing.stores.example', values)}</p>
+              </div>
 
-          <Reveal className="fs-biz__foot">
-            <p className="fs-biz__note">{t('landing.business.note')}</p>
+              <div className="fsb__ctas">
+                <ButtonLink to={STORES_PAGE} size="lg" arrow>
+                  {t('landing.stores.cta')}
+                </ButtonLink>
+                <ButtonLink to="/contact?topic=business" size="lg" variant="secondary">
+                  {t('landing.stores.contact')}
+                </ButtonLink>
+              </div>
+            </Reveal>
+
             <div>
-              <ButtonLink
-                to={onPitchPage ? '/signup?role=business' : '/for-business'}
-                size="lg"
-                arrow
-              >
-                {t('landing.business.cta')}
-              </ButtonLink>
+              <RevealGroup className="fsb__list">
+                  {STORE_FEATURE_ORDER.map((key, i) => {
+                    const item = t(`landing.stores.items.${key}`, {
+                      ...values,
+                      returnObjects: true,
+                    }) as unknown as Item
+                    return (
+                      <RevealItem key={key} className="fsb__item">
+                          <span className="fsb__num" aria-hidden="true">
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                          <div>
+                            <ItemTitle>{item?.title}</ItemTitle>
+                            <p>{item?.body}</p>
+                          </div>
+                      </RevealItem>
+                    )
+                  })}
+              </RevealGroup>
+              <p className="fsb__included">{t('landing.stores.included', values)}</p>
             </div>
-          </Reveal>
+          </div>
         </div>
-      </PanelArrive>
+      </div>
     </section>
   )
 }

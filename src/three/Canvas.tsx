@@ -55,9 +55,14 @@ export function detectWebGL(): boolean {
 }
 
 /** Per-tier GPU settings. Low trades sharpness for a steady frame. */
+/**
+ * `stencil: true` because three r163+ no longer asks for a stencil buffer by
+ * default, and the builder draws the sky through its windows with one (it is
+ * packed with the depth buffer, so it costs nothing measurable).
+ */
 const GPU: Record<SceneTier, { dpr: [number, number]; gl: CanvasProps['gl'] }> = {
-  high: { dpr: [1, 1.75], gl: { antialias: true, powerPreference: 'high-performance' } },
-  low: { dpr: [1, 1.25], gl: { antialias: false, powerPreference: 'default' } },
+  high: { dpr: [1, 1.75], gl: { antialias: true, stencil: true, powerPreference: 'high-performance' } },
+  low: { dpr: [1, 1.25], gl: { antialias: false, stencil: true, powerPreference: 'default' } },
 }
 
 /**

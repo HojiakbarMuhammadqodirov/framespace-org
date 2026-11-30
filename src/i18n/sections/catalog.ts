@@ -34,9 +34,11 @@ const bundle: Bundle = {
       },
       notice: {
         demoData:
-          'Namunaviy katalog — narxlar va qoldiq taxminiy.',
+          'Tanlangan namunaviy mahsulotlar demo doʻkonlarniki, narxlari taxminiy. Doʻkonlar mahsulotlari esa toʻgʻridan-toʻgʻri doʻkonlardan keladi.',
         modelData:
-          '3D koʻrinish soddalashtirilgan; oʻlchamlar aniq.',
+          '3D modellar haqiqiy va oʻlchami aniq (Poly Haven, CC0).',
+        storeData:
+          'Rasmlar, narx va oʻlchamlar doʻkonning oʻzidan. Xonangizda koʻrish uchun rasm orqali joylashtiring.',
       },
       currency: { uzs: 'soʻm', million: 'mln', thousand: 'ming' },
       filters: {
@@ -109,6 +111,7 @@ const bundle: Bundle = {
         action: 'Filtrlarni tozalash',
       },
       detail: {
+        loading: 'Yuklanmoqda…',
         back: 'Katalogga qaytish',
         missing: 'Bunday buyum topilmadi',
         sku: 'Kod',
@@ -191,6 +194,16 @@ const bundle: Bundle = {
         plaster: 'Ganch',
         terrazzo: 'Terrazzo',
         mineral: 'Mineral boʻyoq',
+        leather: 'Charm',
+        marble: 'Marmar',
+        pine: 'Qaragʻay',
+        glass: 'Shisha',
+        ceramic: 'Sopol',
+        cotton: 'Paxta mato',
+        iron: 'Temir',
+        stone: 'Tosh',
+        livePlant: 'Tirik oʻsimlik',
+        terracotta: 'Terrakota',
       },
       colors: {
         terracotta: 'Terrakota',
@@ -202,75 +215,146 @@ const bundle: Bundle = {
         brass: 'Guruch rang',
         ecru: 'Sutrang',
         sage: 'Yashil-kulrang',
+        black: 'Qora',
+        brown: 'Jigarrang',
+        white: 'Oq',
       },
       products: {
         sofaBahor: {
-          name: 'Bahor uch kishilik divan',
-          blurb: 'Zigʻir mato, past suyanchiq, eman oyoqlar. Derazaga qaratib qoʻyish uchun.',
-        },
-        chairChinor: {
-          name: 'Chinor dam olish kursisi',
-          blurb: 'Yengil eman ramka va jun mato. Burchakka ham, ish stoli yoniga ham toʻgʻri keladi.',
+          name: 'Bahor charm chesterfild divan',
+          blurb: 'Qora charm, rombsimon tikilgan suyanchiq, qizgʻish yongʻoq ramka. Ixcham — kichik mehmonxonaga ham sigʻadi.',
         },
         sofaRegiston: {
-          name: 'Registon modul divan',
-          blurb: 'Uch moduldan yigʻiladi, baxmal qoplama, guruch oyoqlar. Katta mehmonxona uchun.',
+          name: 'Registon viktoriancha divan',
+          blurb: 'Uch oʻrinli, oʻymakor yongʻoq ramka, charm va naqshli yostiqlar. Katta mehmonxonaning markazi.',
+        },
+        chairChinor: {
+          name: 'Chinor eman kreslo',
+          blurb: 'Ochiq eman ramka va qora charm yostiqlar. Oʻqish burchagi yoki ish stoli yoni uchun.',
+        },
+        chairSamo: {
+          name: 'Samo aylanma dam olish kreslosi',
+          blurb: 'Egilgan yogʻoch qobiq, jigarrang charm, aylanadigan poʻlat oyoq. 1960-yillar ruhida.',
+        },
+        chairSaroy: {
+          name: 'Saroy klassik kreslo',
+          blurb: 'Oʻymakor qoramtir ramka, kulrang mato. Yotoqxona yoki mehmonxona burchagiga.',
+        },
+        ottomanTosh: {
+          name: 'Tosh charm puf',
+          blurb: 'Ikki qavatli yumshoq charm, koʻrinadigan chok. Oyoq qoʻyish uchun ham, qoʻshimcha oʻrindiq sifatida ham.',
+        },
+        chairOqshom: {
+          name: 'Oqshom ovqat stuli',
+          blurb: 'Baland yumshoq suyanchiq, tikilgan jigarrang charm, toʻq yogʻoch oyoqlar.',
+        },
+        chairQishloq: {
+          name: 'Qishloq oq stul',
+          blurb: 'Boʻyalgan qaragʻay, oʻyma suyanchiq, biroz eskirgan koʻrinish. Oshxona stoli atrofiga.',
+        },
+        stoolChorraha: {
+          name: 'Chorraha bar kursisi',
+          blurb: 'Dumaloq oʻrindiq, olti qirrali oyoqlar, oyoq qoʻyish halqasi. Oshxona peshtaxtasiga.',
+        },
+        tableMarmar: {
+          name: 'Marmar dumaloq jurnal stoli',
+          blurb: 'Oq marmar usti, aylana qora metall oyoqlar. Keng divan oldiga.',
+        },
+        tableSahro: {
+          name: 'Sahro tosh ustli jurnal stoli',
+          blurb: 'Teksturali tosh usti, issiq tusli yogʻoch ramka. Past va ogʻir.',
+        },
+        tableGirih: {
+          name: 'Girih naqshli jurnal stoli',
+          blurb: 'Kvadrat, toʻq tosh asos ustida yogʻoch girih naqsh. Xonaning asosiy bezagi.',
+        },
+        sideTableYonbosh: {
+          name: 'Yonbosh eman stolcha',
+          blurb: 'Ikki tokchali, toza chiziqlar. Divan yoki karavot yoniga.',
+        },
+        tableMinora: {
+          name: 'Minora baland stolcha',
+          blurb: 'Ingichka egilgan oyoqlar, pastki tokcha, guruch bezaklar. Lampa yoki guldon uchun.',
+        },
+        tableDavra: {
+          name: 'Davra dumaloq stol',
+          blurb: 'Toʻq rang usti, panelli tayanch, ingichka metall oyoqlar. Ikki-toʻrt kishilik.',
+        },
+        deskUstoz: {
+          name: 'Ustoz yozuv stoli',
+          blurb: 'Oddiy yogʻoch stol, issiq tusli tekstura. Ish yoki dars burchagi uchun.',
         },
         tableDasturxon: {
           name: 'Dasturxon ovqat stoli',
-          blurb: 'Olti kishilik yongʻoq stol, poʻlat ramkada. Chekkalari qoʻl bilan ishlangan.',
-        },
-        tableMarmar: {
-          name: 'Marmar jurnal stoli',
-          blurb: 'Travertin usti, shumtol oyoqlar. Past va ogʻir — divan oldida turadi.',
+          blurb: 'Olti kishilik qishloqcha stol, katakli dasturxon bilan. Katta oilaviy kechki ovqat uchun.',
         },
         shelfToq: {
-          name: 'Toq ochiq javon',
-          blurb: 'Besh qavat, orqasi ochiq. Kitob ham, guldon ham koʻtaradi.',
+          name: 'Toq katakli javon',
+          blurb: 'Toʻqqiz katak va uchta mato quti. Kitob, oʻyinchoq, guldon — hammasiga joy.',
+        },
+        shelfQator: {
+          name: 'Qator tortmali javon',
+          blurb: 'Ingichka qora metall ramka, toʻrtta yogʻoch tortma va ochiq tokchalar.',
         },
         sideboardSandiq: {
-          name: 'Sandiq komod',
-          blurb: 'Lak qoplama, guruch tutqichlar, ichida ikkita tortma. Dahliz uchun ham yaxshi.',
+          name: 'Sandiq reykali komod',
+          blurb: 'Uzunligi 2,4 m, egilgan reykali eshiklar, ingichka metall oyoqlar. Televizor ostiga ham.',
+        },
+        shelfKitobxon: {
+          name: 'Kitobxon poʻlat stellaj',
+          blurb: 'Qora poʻlat ramka, yogʻoch tokchalar, uchta tortma. Butun devorni egallaydi.',
+        },
+        nightstandOy: {
+          name: 'Oy oʻymakor yotoq tumbasi',
+          blurb: 'Qoramtir yogʻoch, egilgan oyoqlar, ochiq tokcha. Klassik yotoqxonaga.',
+        },
+        nightstandMoviy: {
+          name: 'Moviy yotoq tumbasi',
+          blurb: 'Eskirgan moviy boʻyoq, bitta tortma, ingichka oyoqlar.',
         },
         bedOsoyish: {
-          name: 'Osoyish platforma karavot',
-          blurb: 'Past shumtol platforma, zigʻir bosh suyanchigʻi. Matras ichiga botadi.',
+          name: 'Osoyish toʻrt ustunli karavot',
+          blurb: 'Oʻymakor yongʻoq, baland bosh va oyoq tomoni, toʻrt ustun. Matras bilan.',
         },
         bedIpak: {
-          name: 'Ipak yumshoq karavot',
-          blurb: 'Toʻliq yumshoq qoplangan, baland bosh suyanchiq. Yongʻoq asos.',
+          name: 'Ipak kunduzgi soʻri',
+          blurb: 'Oʻymakor yogʻoch ramka, yumshoq matras, gulli choyshab. Dam olish uchun ham, mehmon uchun ham.',
         },
         lampQuyosh: {
-          name: 'Quyosh osma chiroq',
-          blurb: 'Guruch abajur, ichi sutrang. Ovqat stoli tepasiga osiladi.',
+          name: 'Quyosh shar osma chiroq',
+          blurb: 'Xira oq shisha shar, choʻtkalangan metall. Ovqat stoli tepasiga osiladi.',
+        },
+        lampUstaxona: {
+          name: 'Ustaxona osma chiroq',
+          blurb: 'Yashil boʻyoqli metall abajur, zanjir va himoya toʻri. Oshxona yoki dahlizga.',
         },
         lampShamol: {
-          name: 'Shamol tokcha chiroq',
-          blurb: 'Qogʻoz abajur yorugʻlikni yoyadi. Yumshoq, koʻzni qamashtirmaydi.',
-        },
-        rugSuzani: {
-          name: 'Suzani qoʻlbola gilam',
-          blurb: 'Jun va ipak, qoʻlda tugilgan. Margʻilon ustaxonasidan.',
-        },
-        curtainZarafshon: {
-          name: 'Zarafshon zigʻir parda',
-          blurb: 'Yorugʻlikni oʻtkazadi, lekin yumshatadi. Ikki qanotli, halqali.',
-        },
-        panelGanch: {
-          name: 'Ganch devor paneli',
-          blurb: 'Qoʻlda oʻyilgan ganch naqsh, eman ramkada. Dahlizga ham, divan orqasiga ham.',
+          name: 'Shamol stol chirogʻi',
+          blurb: 'Quvursimon metall oyoq, ogʻir asos, ochiq filament lampochka. Ish stoli uchun.',
         },
         planterBog: {
-          name: 'Bogʻ terrazzo guldon',
-          blurb: 'Terrazzo idish, poʻlat oyoqlar. Suv toʻplagich ichida.',
+          name: 'Bogʻ sopol tuvakdagi gul',
+          blurb: 'Yurak shaklidagi ola barglar, keng terrakota tuvak. Yorugʻ burchakni yoqtiradi.',
         },
-        paintLoy: {
-          name: 'Loy mineral boʻyoq toʻplami',
-          blurb: 'Uch rang: loy, qum va sutrang. Matt, hidsiz, nafas oladi.',
+        plantChinor: {
+          name: 'Chinor katta xonaki gul',
+          blurb: 'Baland, yam-yashil barglar, oyoqli terrakota tuvak. Dahliz yoki deraza yoniga.',
         },
-        dividerPanjara: {
-          name: 'Panjara xona boʻluvchi',
-          blurb: 'Uch qanotli shumtol panjara, qogʻoz qoplama. Ish joyini ajratadi.',
+        plantTikan: {
+          name: 'Tikan sukkulent',
+          blurb: 'Kichik zebra-havortiya sopol tuvakda. Kam suv talab qiladi, tokchada turadi.',
+        },
+        vaseLoy: {
+          name: 'Loy sopol guldon',
+          blurb: 'Baland oq yaltiroq sopol, toʻlqinsimon ogʻiz. Bitta shoxcha uchun yetarli.',
+        },
+        cushionsOlov: {
+          name: 'Olov yostiqchalar',
+          blurb: 'Ikkita yostiq, qizil-toʻq sariq zigzag naqsh. Neytral divanni jonlantiradi.',
+        },
+        mirrorGanch: {
+          name: 'Ganch oʻymakor oyna',
+          blurb: 'Ravoqli oyna, zarhal gulli toj va arqon naqshli ramka. Dahliz devoriga.',
         },
       },
     },
@@ -296,9 +380,11 @@ const bundle: Bundle = {
       },
       notice: {
         demoData:
-          'Демонстрационный каталог — цены и наличие примерные.',
+          'Подборка образцов от демо-магазинов, цены примерные. Товары магазинов приходят напрямую от самих магазинов.',
         modelData:
-          '3D-вид упрощён; размеры точные.',
+          '3D-модели настоящие и в точном размере (Poly Haven, CC0).',
+        storeData:
+          'Фото, цена и размеры указаны самим магазином. Чтобы увидеть вещь у себя, поставьте её по фото комнаты.',
       },
       currency: { uzs: 'сум', million: 'млн', thousand: 'тыс' },
       filters: {
@@ -371,6 +457,7 @@ const bundle: Bundle = {
         action: 'Сбросить фильтры',
       },
       detail: {
+        loading: 'Загрузка…',
         back: 'Назад в каталог',
         missing: 'Такой предмет не найден',
         sku: 'Артикул',
@@ -453,6 +540,16 @@ const bundle: Bundle = {
         plaster: 'Ганч',
         terrazzo: 'Терраццо',
         mineral: 'Минеральная краска',
+        leather: 'Кожа',
+        marble: 'Мрамор',
+        pine: 'Сосна',
+        glass: 'Стекло',
+        ceramic: 'Керамика',
+        cotton: 'Хлопок',
+        iron: 'Железо',
+        stone: 'Камень',
+        livePlant: 'Живое растение',
+        terracotta: 'Терракота',
       },
       colors: {
         terracotta: 'Терракота',
@@ -464,75 +561,146 @@ const bundle: Bundle = {
         brass: 'Латунный',
         ecru: 'Экрю',
         sage: 'Шалфейный',
+        black: 'Чёрный',
+        brown: 'Коричневый',
+        white: 'Белый',
       },
       products: {
         sofaBahor: {
-          name: 'Диван «Бахор», трёхместный',
-          blurb: 'Лён, низкая спинка, дубовые ножки. Рассчитан на разворот к окну.',
-        },
-        chairChinor: {
-          name: 'Кресло «Чинор»',
-          blurb: 'Лёгкий дубовый каркас и шерстяная обивка. Годится и в угол, и к столу.',
+          name: 'Кожаный диван-честерфилд «Бахор»',
+          blurb: 'Чёрная кожа, стёжка ромбом, рама из красноватого ореха. Компактный — встанет и в небольшую гостиную.',
         },
         sofaRegiston: {
-          name: 'Модульный диван «Регистон»',
-          blurb: 'Собирается из трёх модулей, бархат, латунные ножки. Для большой гостиной.',
+          name: 'Викторианский диван «Регистан»',
+          blurb: 'Трёхместный, резная ореховая рама, кожа и подушки с узором. Центр большой гостиной.',
+        },
+        chairChinor: {
+          name: 'Кресло «Чинор» на дубовой раме',
+          blurb: 'Открытый дубовый каркас и подушки из чёрной кожи. Для уголка чтения или рядом с рабочим столом.',
+        },
+        chairSamo: {
+          name: 'Лаунж-кресло «Само»',
+          blurb: 'Гнутая деревянная оболочка, коричневая кожа, вращающееся стальное основание. В духе 1960-х.',
+        },
+        chairSaroy: {
+          name: 'Классическое кресло «Сарой»',
+          blurb: 'Резная тёмная рама, серая ткань. Для спальни или угла гостиной.',
+        },
+        ottomanTosh: {
+          name: 'Кожаный пуф «Тош»',
+          blurb: 'Два мягких яруса кожи с видимой строчкой. Под ноги или как лишнее место.',
+        },
+        chairOqshom: {
+          name: 'Обеденный стул «Окшом»',
+          blurb: 'Высокая мягкая спинка, стёганая коричневая кожа, тёмные деревянные ножки.',
+        },
+        chairQishloq: {
+          name: 'Белый стул «Кишлок»',
+          blurb: 'Крашеная сосна, резная спинка, слегка состаренный вид. Вокруг кухонного стола.',
+        },
+        stoolChorraha: {
+          name: 'Барный стул «Чорраха»',
+          blurb: 'Круглое сиденье, шестигранные ножки, кольцо для ног. К кухонной стойке.',
+        },
+        tableMarmar: {
+          name: 'Круглый журнальный стол «Мармар»',
+          blurb: 'Белая мраморная столешница, петлевые чёрные металлические ножки. Перед широким диваном.',
+        },
+        tableSahro: {
+          name: 'Журнальный стол «Сахро»',
+          blurb: 'Фактурная каменная столешница на тёплом деревянном каркасе. Низкий и основательный.',
+        },
+        tableGirih: {
+          name: 'Журнальный стол «Гирих»',
+          blurb: 'Квадратный, деревянный узор-гирих на тёмном каменном основании. Главный акцент комнаты.',
+        },
+        sideTableYonbosh: {
+          name: 'Приставной столик «Ёнбош»',
+          blurb: 'Две полки, чистые линии. У дивана или кровати.',
+        },
+        tableMinora: {
+          name: 'Высокий столик «Минора»',
+          blurb: 'Тонкие изогнутые ножки, нижняя полка, латунные медальоны. Под лампу или вазу.',
+        },
+        tableDavra: {
+          name: 'Круглый стол «Даври»',
+          blurb: 'Тёмная столешница, филёнчатая опора, тонкие металлические ножки. На двоих-четверых.',
+        },
+        deskUstoz: {
+          name: 'Письменный стол «Устоз»',
+          blurb: 'Простой деревянный стол с тёплой текстурой. Для работы или уроков.',
         },
         tableDasturxon: {
           name: 'Обеденный стол «Дастурхан»',
-          blurb: 'Ореховая столешница на шесть человек, стальная рама. Кромка обработана вручную.',
-        },
-        tableMarmar: {
-          name: 'Журнальный стол «Мармар»',
-          blurb: 'Травертиновая столешница, ясеневые ножки. Низкий и тяжёлый — стоит перед диваном.',
+          blurb: 'Деревенский стол на шестерых, со скатертью в клетку. Для больших семейных ужинов.',
         },
         shelfToq: {
-          name: 'Открытый стеллаж «Ток»',
-          blurb: 'Пять полок, открытая спинка. Держит и книги, и керамику.',
+          name: 'Стеллаж «Ток» с ячейками',
+          blurb: 'Девять ячеек и три тканевых короба. Место для книг, игрушек и ваз.',
+        },
+        shelfQator: {
+          name: 'Стеллаж «Котор» с ящиками',
+          blurb: 'Тонкая чёрная металлическая рама, четыре деревянных ящика и открытые полки.',
         },
         sideboardSandiq: {
-          name: 'Комод «Сандык»',
-          blurb: 'Лаковое покрытие, латунные ручки, два ящика внутри. Подходит и для прихожей.',
+          name: 'Комод «Сандик» с реечными дверцами',
+          blurb: 'Длина 2,4 м, изогнутые реечные дверцы, тонкие металлические ножки. Подойдёт и под телевизор.',
+        },
+        shelfKitobxon: {
+          name: 'Стеллаж «Китобхон» на стальной раме',
+          blurb: 'Чёрная стальная рама, деревянные полки, три ящика. Занимает целую стену.',
+        },
+        nightstandOy: {
+          name: 'Резная тумба «Ой»',
+          blurb: 'Тёмное дерево, изогнутые ножки, открытая ниша. Для классической спальни.',
+        },
+        nightstandMoviy: {
+          name: 'Прикроватная тумба «Мовий»',
+          blurb: 'Потёртая синяя краска, один ящик, тонкие ножки.',
         },
         bedOsoyish: {
-          name: 'Кровать-платформа «Осойиш»',
-          blurb: 'Низкая ясеневая платформа, льняное изголовье. Матрас утапливается внутрь.',
+          name: 'Кровать «Осойиш» с четырьмя столбиками',
+          blurb: 'Резной орех, высокие изголовье и изножье, четыре столбика. С матрасом.',
         },
         bedIpak: {
-          name: 'Мягкая кровать «Ипак»',
-          blurb: 'Полная мягкая обивка, высокое изголовье. Ореховое основание.',
+          name: 'Кушетка «Ипак»',
+          blurb: 'Резная деревянная рама, мягкий матрас, покрывало в цветах. Для отдыха и для гостей.',
         },
         lampQuyosh: {
           name: 'Подвесной светильник «Куёш»',
-          blurb: 'Латунный абажур, внутри — экрю. Вешается над обеденным столом.',
+          blurb: 'Матовый стеклянный шар, шлифованный металл. Над обеденным столом.',
+        },
+        lampUstaxona: {
+          name: 'Подвесной светильник «Устахона»',
+          blurb: 'Металлический абажур в зелёной краске, цепь и защитная сетка. Для кухни или прихожей.',
         },
         lampShamol: {
-          name: 'Торшер «Шамол»',
-          blurb: 'Бумажный абажур рассеивает свет. Мягкий, не слепит.',
-        },
-        rugSuzani: {
-          name: 'Ковёр ручной работы «Сузани»',
-          blurb: 'Шерсть и шёлк, ручное узелковое плетение. Из маргиланской мастерской.',
-        },
-        curtainZarafshon: {
-          name: 'Льняные шторы «Зарафшан»',
-          blurb: 'Пропускают свет, но смягчают его. Две створки, на люверсах.',
-        },
-        panelGanch: {
-          name: 'Настенная панель «Ганч»',
-          blurb: 'Резной ганч в дубовой раме. И в прихожую, и над диваном.',
+          name: 'Настольная лампа «Шамол»',
+          blurb: 'Трубчатая металлическая стойка, тяжёлое основание, открытая лампа накаливания. Для рабочего стола.',
         },
         planterBog: {
-          name: 'Кашпо «Бог» из терраццо',
-          blurb: 'Терраццо-чаша на стальных ножках. Поддон внутри.',
+          name: 'Растение «Бог» в керамическом горшке',
+          blurb: 'Пёстрые листья-сердечки в широком терракотовом горшке. Любит светлый угол.',
         },
-        paintLoy: {
-          name: 'Набор минеральных красок «Лой»',
-          blurb: 'Три цвета: глина, песок и экрю. Матовая, без запаха, дышит.',
+        plantChinor: {
+          name: 'Большое растение «Чинор»',
+          blurb: 'Высокое, с густой зелёной листвой, в терракотовом горшке на ножке. В прихожую или к окну.',
         },
-        dividerPanjara: {
-          name: 'Ширма «Панджара»',
-          blurb: 'Три ясеневые створки с бумажным заполнением. Отделяет рабочее место.',
+        plantTikan: {
+          name: 'Суккулент «Тикан»',
+          blurb: 'Маленькая хавортия в керамическом горшке. Почти не требует полива, живёт на полке.',
+        },
+        vaseLoy: {
+          name: 'Керамическая ваза «Лой»',
+          blurb: 'Высокая белая глазурованная керамика с волнистым горлом. Хватит одной ветки.',
+        },
+        cushionsOlov: {
+          name: 'Подушки «Олов»',
+          blurb: 'Две подушки с красно-оранжевым зигзагом. Оживят нейтральный диван.',
+        },
+        mirrorGanch: {
+          name: 'Резное зеркало «Ганч»',
+          blurb: 'Арочное зеркало с позолоченным цветочным навершием и витой рамой. Для стены в прихожей.',
         },
       },
     },
@@ -558,9 +726,11 @@ const bundle: Bundle = {
       },
       notice: {
         demoData:
-          'Sample catalog — prices and stock are approximate.',
+          'The curated samples come from demo stores and their prices are approximate. Store listings come straight from the stores.',
         modelData:
-          'The 3D view is simplified; the dimensions are exact.',
+          'The 3D models are real and true to size (Poly Haven, CC0).',
+        storeData:
+          'Photos, price and size come from the store itself. To see it at home, place it from a photo of your room.',
       },
       currency: { uzs: 'UZS', million: 'M', thousand: 'K' },
       filters: {
@@ -633,6 +803,7 @@ const bundle: Bundle = {
         action: 'Clear filters',
       },
       detail: {
+        loading: 'Loading…',
         back: 'Back to catalog',
         missing: 'No such piece',
         sku: 'SKU',
@@ -715,6 +886,16 @@ const bundle: Bundle = {
         plaster: 'Ganch plaster',
         terrazzo: 'Terrazzo',
         mineral: 'Mineral paint',
+        leather: 'Leather',
+        marble: 'Marble',
+        pine: 'Pine',
+        glass: 'Glass',
+        ceramic: 'Ceramic',
+        cotton: 'Cotton',
+        iron: 'Iron',
+        stone: 'Stone',
+        livePlant: 'Live plant',
+        terracotta: 'Terracotta',
       },
       colors: {
         terracotta: 'Terracotta',
@@ -726,75 +907,146 @@ const bundle: Bundle = {
         brass: 'Brass',
         ecru: 'Ecru',
         sage: 'Sage',
+        black: 'Black',
+        brown: 'Brown',
+        white: 'White',
       },
       products: {
         sofaBahor: {
-          name: 'Bahor three-seat sofa',
-          blurb: 'Linen, a low back, oak legs. Built to be turned towards the window.',
-        },
-        chairChinor: {
-          name: 'Chinor lounge chair',
-          blurb: 'A light oak frame with a wool seat. Works in a corner or beside a desk.',
+          name: 'Bahor leather chesterfield sofa',
+          blurb: 'Black leather, diamond-tufted back, a reddish walnut frame. Compact enough for a small living room.',
         },
         sofaRegiston: {
-          name: 'Registon modular sofa',
-          blurb: 'Three modules, velvet, brass feet. For a living room with room to spare.',
+          name: 'Registon Victorian sofa',
+          blurb: 'Three seats, a carved walnut frame, leather and patterned cushions. The centrepiece of a large living room.',
+        },
+        chairChinor: {
+          name: 'Chinor oak armchair',
+          blurb: 'An open oak frame with black leather cushions. For a reading corner or beside a desk.',
+        },
+        chairSamo: {
+          name: 'Samo swivel lounge chair',
+          blurb: 'A bent-wood shell, brown leather and a swivel steel base. Straight out of the 1960s.',
+        },
+        chairSaroy: {
+          name: 'Saroy classic armchair',
+          blurb: 'A carved dark frame with grey upholstery. For a bedroom or a living-room corner.',
+        },
+        ottomanTosh: {
+          name: 'Tosh leather ottoman',
+          blurb: 'Two soft tiers of leather with visible stitching. A footrest or an extra seat.',
+        },
+        chairOqshom: {
+          name: 'Oqshom dining chair',
+          blurb: 'A tall padded back, tufted brown leather and dark wooden legs.',
+        },
+        chairQishloq: {
+          name: 'Qishloq white chair',
+          blurb: 'Painted pine, a carved back splat and a lightly worn finish. Around a kitchen table.',
+        },
+        stoolChorraha: {
+          name: 'Chorraha bar stool',
+          blurb: 'A round seat, hexagonal legs and a footrest ring. For a kitchen counter.',
+        },
+        tableMarmar: {
+          name: 'Marmar round coffee table',
+          blurb: 'A white marble top on looping black metal legs. In front of a wide sofa.',
+        },
+        tableSahro: {
+          name: 'Sahro stone-top coffee table',
+          blurb: 'A textured stone top on a warm wooden frame. Low and solid.',
+        },
+        tableGirih: {
+          name: 'Girih lattice coffee table',
+          blurb: 'Square, with a wooden girih lattice over a dark stone base. The focal point of a room.',
+        },
+        sideTableYonbosh: {
+          name: 'Yonbosh oak side table',
+          blurb: 'Two shelves and clean lines. Beside a sofa or a bed.',
+        },
+        tableMinora: {
+          name: 'Minora tall side table',
+          blurb: 'Slender curved legs, a lower shelf and brass medallions. For a lamp or a vase.',
+        },
+        tableDavra: {
+          name: 'Davra round table',
+          blurb: 'A dark top, a panelled pedestal and slim metal legs. Seats two to four.',
+        },
+        deskUstoz: {
+          name: 'Ustoz writing table',
+          blurb: 'A plain wooden table with warm grain. For work or homework.',
         },
         tableDasturxon: {
           name: 'Dasturxon dining table',
-          blurb: 'A walnut top for six on a steel frame. The edge is finished by hand.',
-        },
-        tableMarmar: {
-          name: 'Marmar coffee table',
-          blurb: 'Travertine top, ash legs. Low and heavy — it sits in front of the sofa.',
+          blurb: 'A rustic table for six, dressed in a gingham cloth. For big family dinners.',
         },
         shelfToq: {
-          name: 'Toq open shelf',
-          blurb: 'Five shelves, open at the back. Carries books and ceramics alike.',
+          name: 'Toq cube shelf',
+          blurb: 'Nine cubbies and three fabric bins. Room for books, toys and vases.',
+        },
+        shelfQator: {
+          name: 'Qator shelf with drawers',
+          blurb: 'A slim black metal frame, four wooden drawers and open shelves.',
         },
         sideboardSandiq: {
-          name: 'Sandiq sideboard',
-          blurb: 'Lacquered, brass pulls, two drawers inside. Good in a hallway too.',
+          name: 'Sandiq slatted sideboard',
+          blurb: '2.4 m long, curved slatted doors on slim metal legs. Works under a TV too.',
+        },
+        shelfKitobxon: {
+          name: 'Kitobxon steel-frame shelving',
+          blurb: 'A black steel frame, wooden shelves and three drawers. Fills a whole wall.',
+        },
+        nightstandOy: {
+          name: 'Oy carved nightstand',
+          blurb: 'Dark wood, cabriole legs and an open shelf. For a classic bedroom.',
+        },
+        nightstandMoviy: {
+          name: 'Moviy nightstand',
+          blurb: 'Worn blue paint, a single drawer and tapered legs.',
         },
         bedOsoyish: {
-          name: 'Osoyish platform bed',
-          blurb: 'A low ash platform with a linen headboard. The mattress sits down inside it.',
+          name: 'Osoyish four-poster bed',
+          blurb: 'Carved walnut, a tall head- and footboard and four posts. Mattress included.',
         },
         bedIpak: {
-          name: 'Ipak upholstered bed',
-          blurb: 'Fully upholstered with a tall headboard. Walnut base underneath.',
+          name: 'Ipak day bed',
+          blurb: 'A carved wooden frame, a soft mattress and a floral throw. For naps and for guests.',
         },
         lampQuyosh: {
-          name: 'Quyosh pendant lamp',
-          blurb: 'A brass shade lined in ecru. Hangs over the dining table.',
+          name: 'Quyosh globe pendant',
+          blurb: 'A frosted glass globe with brushed metal fittings. Hangs over the dining table.',
+        },
+        lampUstaxona: {
+          name: 'Ustaxona industrial pendant',
+          blurb: 'A green-painted metal shade on a chain, with a protective cage. For a kitchen or hallway.',
         },
         lampShamol: {
-          name: 'Shamol floor lamp',
-          blurb: 'A paper shade spreads the light. Soft, and it never glares.',
-        },
-        rugSuzani: {
-          name: 'Suzani hand-knotted rug',
-          blurb: 'Wool and silk, knotted by hand in a Margʻilon workshop.',
-        },
-        curtainZarafshon: {
-          name: 'Zarafshon linen curtains',
-          blurb: 'They let the light through and soften it. Two panels, eyelet header.',
-        },
-        panelGanch: {
-          name: 'Ganch wall panel',
-          blurb: 'Hand-carved ganch plaster in an oak frame. Hallway or above the sofa.',
+          name: 'Shamol pipe table lamp',
+          blurb: 'A pipe-metal stand on a heavy base with an exposed filament bulb. For a desk.',
         },
         planterBog: {
-          name: 'Bogʻ terrazzo planter',
-          blurb: 'A terrazzo bowl on steel legs, with the drainage tray inside.',
+          name: 'Bogʻ potted plant',
+          blurb: 'Variegated heart-shaped leaves in a wide terracotta pot. Likes a bright corner.',
         },
-        paintLoy: {
-          name: 'Loy mineral paint set',
-          blurb: 'Three colours: clay, sand and ecru. Matt, odourless, breathable.',
+        plantChinor: {
+          name: 'Chinor tall house plant',
+          blurb: 'Tall and leafy, in a terracotta pedestal pot. For a hallway or by a window.',
         },
-        dividerPanjara: {
-          name: 'Panjara room divider',
-          blurb: 'Three ash leaves with paper infill. Screens off a work corner.',
+        plantTikan: {
+          name: 'Tikan succulent',
+          blurb: 'A small zebra haworthia in a ceramic pot. Barely needs water, lives on a shelf.',
+        },
+        vaseLoy: {
+          name: 'Loy ceramic vase',
+          blurb: 'Tall, glossy white ceramic with a fluted rim. One branch is enough.',
+        },
+        cushionsOlov: {
+          name: 'Olov throw pillows',
+          blurb: 'Two pillows in a red and ochre zigzag. They wake up a neutral sofa.',
+        },
+        mirrorGanch: {
+          name: 'Ganch carved mirror',
+          blurb: 'An arched mirror with a gilded floral crest and rope-carved frame. For a hallway wall.',
         },
       },
     },

@@ -4,6 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import { useThree } from '@react-three/fiber'
 
 import type { ItemSize } from '@/features/room-builder/types'
+import { isRealModelId, realModel } from '@/three/furniture/assets'
 
 /**
  * Modelled furniture (.glb) for the pieces where primitives stop being
@@ -35,6 +36,12 @@ const YAW: Record<string, number> = {
   'sofa-velvet': Math.PI,
 }
 
+/** The hand-tuned turns above, else the one recorded with a Poly Haven model. */
+function yawFor(name: string): number {
+  if (name in YAW) return YAW[name]
+  return isRealModelId(name) ? (realModel(name).yaw ?? 0) : 0
+}
+
 export function modelUrl(name: string): string {
   return `${import.meta.env.BASE_URL}models/${name}.glb`
 }
@@ -54,7 +61,7 @@ export function GlbModel({ name, size, tint }: { name: string; size: ItemSize; t
     // Every placed piece gets its own node tree (so two sofas can stand in one
     // room) but shares geometry and textures with the cached original.
     const root = gltf.scene.clone(true)
-    root.rotation.y = YAW[name] ?? 0
+    root.rotation.y = yawFor(name)
     const tintable = TINTABLE[name]
     const own = new Map<THREE.Material, THREE.MeshStandardMaterial>()
     root.traverse((object) => {

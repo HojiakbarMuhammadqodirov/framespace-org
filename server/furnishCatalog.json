@@ -1,0 +1,1201 @@
+{
+ "generatedFrom": "src/features/catalog/data.ts",
+ "count": 34,
+ "products": [
+  {
+   "id": "fs-sofa-bahor",
+   "slug": "bahor-charm-chesterfild-divan",
+   "asset": "sofa_02",
+   "names": {
+    "uz": "Bahor charm chesterfild divan",
+    "ru": "Кожаный диван-честерфилд «Бахор»",
+    "en": "Bahor leather chesterfield sofa"
+   },
+   "blurb": "Black leather, diamond-tufted back, a reddish walnut frame. Compact enough for a small living room.",
+   "color": "Black",
+   "materials": [
+    "Leather",
+    "Walnut",
+    "Foam"
+   ],
+   "category": "seating",
+   "style": "modernLuxe",
+   "rooms": [
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 181,
+    "depthCm": 82,
+    "heightCm": 71,
+    "seatHeightCm": 44
+   },
+   "priceUzs": 8900000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/sofa_02.webp",
+   "modelUrl": "/models/sofa_02.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-sofa-registon",
+   "slug": "registon-viktoriancha-divan",
+   "asset": "sofa_03",
+   "names": {
+    "uz": "Registon viktoriancha divan",
+    "ru": "Викторианский диван «Регистан»",
+    "en": "Registon Victorian sofa"
+   },
+   "blurb": "Three seats, a carved walnut frame, leather and patterned cushions. The centrepiece of a large living room.",
+   "color": "Brown",
+   "materials": [
+    "Leather",
+    "Walnut",
+    "Cotton"
+   ],
+   "category": "seating",
+   "style": "modernLuxe",
+   "rooms": [
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 273,
+    "depthCm": 93,
+    "heightCm": 112,
+    "seatHeightCm": 46
+   },
+   "priceUzs": 14500000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/sofa_03.webp",
+   "modelUrl": "/models/sofa_03.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-chair-chinor",
+   "slug": "chinor-eman-kreslo",
+   "asset": "modern_arm_chair_01",
+   "names": {
+    "uz": "Chinor eman kreslo",
+    "ru": "Кресло «Чинор» на дубовой раме",
+    "en": "Chinor oak armchair"
+   },
+   "blurb": "An open oak frame with black leather cushions. For a reading corner or beside a desk.",
+   "color": "Black",
+   "materials": [
+    "Oak",
+    "Leather",
+    "Foam"
+   ],
+   "category": "seating",
+   "style": "scandinavian",
+   "rooms": [
+    "living",
+    "office"
+   ],
+   "dimensions": {
+    "widthCm": 82,
+    "depthCm": 99,
+    "heightCm": 102,
+    "seatHeightCm": 42
+   },
+   "priceUzs": 4200000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/modern_arm_chair_01.webp",
+   "modelUrl": "/models/modern_arm_chair_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-chair-samo",
+   "slug": "samo-aylanma-kreslo",
+   "asset": "mid_century_lounge_chair",
+   "names": {
+    "uz": "Samo aylanma dam olish kreslosi",
+    "ru": "Лаунж-кресло «Само»",
+    "en": "Samo swivel lounge chair"
+   },
+   "blurb": "A bent-wood shell, brown leather and a swivel steel base. Straight out of the 1960s.",
+   "color": "Brown",
+   "materials": [
+    "Leather",
+    "Walnut",
+    "Steel"
+   ],
+   "category": "seating",
+   "style": "midCentury",
+   "rooms": [
+    "living",
+    "office"
+   ],
+   "dimensions": {
+    "widthCm": 101,
+    "depthCm": 119,
+    "heightCm": 117,
+    "seatHeightCm": 45
+   },
+   "priceUzs": 7800000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/mid_century_lounge_chair.webp",
+   "modelUrl": "/models/mid_century_lounge_chair.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-chair-saroy",
+   "slug": "saroy-klassik-kreslo",
+   "asset": "ArmChair_01",
+   "names": {
+    "uz": "Saroy klassik kreslo",
+    "ru": "Классическое кресло «Сарой»",
+    "en": "Saroy classic armchair"
+   },
+   "blurb": "A carved dark frame with grey upholstery. For a bedroom or a living-room corner.",
+   "color": "Stone",
+   "materials": [
+    "Walnut",
+    "Linen",
+    "Foam"
+   ],
+   "category": "seating",
+   "style": "modernLuxe",
+   "rooms": [
+    "living",
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 85,
+    "depthCm": 77,
+    "heightCm": 107,
+    "seatHeightCm": 45
+   },
+   "priceUzs": 5600000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/ArmChair_01.webp",
+   "modelUrl": "/models/ArmChair_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-ottoman-tosh",
+   "slug": "tosh-charm-puf",
+   "asset": "Ottoman_01",
+   "names": {
+    "uz": "Tosh charm puf",
+    "ru": "Кожаный пуф «Тош»",
+    "en": "Tosh leather ottoman"
+   },
+   "blurb": "Two soft tiers of leather with visible stitching. A footrest or an extra seat.",
+   "color": "Brown",
+   "materials": [
+    "Leather",
+    "Foam"
+   ],
+   "category": "seating",
+   "style": "midCentury",
+   "rooms": [
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 89,
+    "depthCm": 62,
+    "heightCm": 62
+   },
+   "priceUzs": 2300000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/Ottoman_01.webp",
+   "modelUrl": "/models/Ottoman_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-chair-oqshom",
+   "slug": "oqshom-ovqat-stuli",
+   "asset": "dining_chair_02",
+   "names": {
+    "uz": "Oqshom ovqat stuli",
+    "ru": "Обеденный стул «Окшом»",
+    "en": "Oqshom dining chair"
+   },
+   "blurb": "A tall padded back, tufted brown leather and dark wooden legs.",
+   "color": "Brown",
+   "materials": [
+    "Leather",
+    "Walnut",
+    "Foam"
+   ],
+   "category": "seating",
+   "style": "modernLuxe",
+   "rooms": [
+    "dining"
+   ],
+   "dimensions": {
+    "widthCm": 43,
+    "depthCm": 58,
+    "heightCm": 97,
+    "seatHeightCm": 47
+   },
+   "priceUzs": 1450000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/dining_chair_02.webp",
+   "modelUrl": "/models/dining_chair_02.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-chair-qishloq",
+   "slug": "qishloq-oq-stul",
+   "asset": "painted_wooden_chair_01",
+   "names": {
+    "uz": "Qishloq oq stul",
+    "ru": "Белый стул «Кишлок»",
+    "en": "Qishloq white chair"
+   },
+   "blurb": "Painted pine, a carved back splat and a lightly worn finish. Around a kitchen table.",
+   "color": "White",
+   "materials": [
+    "Pine"
+   ],
+   "category": "seating",
+   "style": "coastal",
+   "rooms": [
+    "dining",
+    "kitchen"
+   ],
+   "dimensions": {
+    "widthCm": 43,
+    "depthCm": 54,
+    "heightCm": 96,
+    "seatHeightCm": 46
+   },
+   "priceUzs": 680000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/painted_wooden_chair_01.webp",
+   "modelUrl": "/models/painted_wooden_chair_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-stool-chorraha",
+   "slug": "chorraha-bar-kursisi",
+   "asset": "bar_chair_round_01",
+   "names": {
+    "uz": "Chorraha bar kursisi",
+    "ru": "Барный стул «Чорраха»",
+    "en": "Chorraha bar stool"
+   },
+   "blurb": "A round seat, hexagonal legs and a footrest ring. For a kitchen counter.",
+   "color": "Walnut",
+   "materials": [
+    "Walnut"
+   ],
+   "category": "seating",
+   "style": "industrial",
+   "rooms": [
+    "kitchen",
+    "dining"
+   ],
+   "dimensions": {
+    "widthCm": 48,
+    "depthCm": 49,
+    "heightCm": 75,
+    "seatHeightCm": 75
+   },
+   "priceUzs": 890000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/bar_chair_round_01.webp",
+   "modelUrl": "/models/bar_chair_round_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-marmar",
+   "slug": "marmar-dumaloq-jurnal-stoli",
+   "asset": "coffee_table_round_01",
+   "names": {
+    "uz": "Marmar dumaloq jurnal stoli",
+    "ru": "Круглый журнальный стол «Мармар»",
+    "en": "Marmar round coffee table"
+   },
+   "blurb": "A white marble top on looping black metal legs. In front of a wide sofa.",
+   "color": "White",
+   "materials": [
+    "Marble",
+    "Steel"
+   ],
+   "category": "table",
+   "style": "minimalist",
+   "rooms": [
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 130,
+    "depthCm": 130,
+    "heightCm": 49
+   },
+   "priceUzs": 4700000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/coffee_table_round_01.webp",
+   "modelUrl": "/models/coffee_table_round_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-sahro",
+   "slug": "sahro-tosh-jurnal-stoli",
+   "asset": "modern_coffee_table_01",
+   "names": {
+    "uz": "Sahro tosh ustli jurnal stoli",
+    "ru": "Журнальный стол «Сахро»",
+    "en": "Sahro stone-top coffee table"
+   },
+   "blurb": "A textured stone top on a warm wooden frame. Low and solid.",
+   "color": "Stone",
+   "materials": [
+    "Stone",
+    "Oak"
+   ],
+   "category": "table",
+   "style": "japandi",
+   "rooms": [
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 120,
+    "depthCm": 60,
+    "heightCm": 39
+   },
+   "priceUzs": 3400000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/modern_coffee_table_01.webp",
+   "modelUrl": "/models/modern_coffee_table_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-girih",
+   "slug": "girih-naqshli-jurnal-stoli",
+   "asset": "modern_coffee_table_02",
+   "names": {
+    "uz": "Girih naqshli jurnal stoli",
+    "ru": "Журнальный стол «Гирих»",
+    "en": "Girih lattice coffee table"
+   },
+   "blurb": "Square, with a wooden girih lattice over a dark stone base. The focal point of a room.",
+   "color": "Walnut",
+   "materials": [
+    "Walnut",
+    "Stone"
+   ],
+   "category": "table",
+   "style": "modernLuxe",
+   "rooms": [
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 120,
+    "depthCm": 120,
+    "heightCm": 37
+   },
+   "priceUzs": 5900000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/modern_coffee_table_02.webp",
+   "modelUrl": "/models/modern_coffee_table_02.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-yonbosh",
+   "slug": "yonbosh-eman-stolcha",
+   "asset": "side_table_01",
+   "names": {
+    "uz": "Yonbosh eman stolcha",
+    "ru": "Приставной столик «Ёнбош»",
+    "en": "Yonbosh oak side table"
+   },
+   "blurb": "Two shelves and clean lines. Beside a sofa or a bed.",
+   "color": "Sand",
+   "materials": [
+    "Oak"
+   ],
+   "category": "table",
+   "style": "scandinavian",
+   "rooms": [
+    "living",
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 55,
+    "depthCm": 45,
+    "heightCm": 55
+   },
+   "priceUzs": 950000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/side_table_01.webp",
+   "modelUrl": "/models/side_table_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-minora",
+   "slug": "minora-baland-stolcha",
+   "asset": "side_table_tall_01",
+   "names": {
+    "uz": "Minora baland stolcha",
+    "ru": "Высокий столик «Минора»",
+    "en": "Minora tall side table"
+   },
+   "blurb": "Slender curved legs, a lower shelf and brass medallions. For a lamp or a vase.",
+   "color": "Walnut",
+   "materials": [
+    "Walnut",
+    "Brass"
+   ],
+   "category": "table",
+   "style": "midCentury",
+   "rooms": [
+    "living",
+    "hallway"
+   ],
+   "dimensions": {
+    "widthCm": 38,
+    "depthCm": 38,
+    "heightCm": 76
+   },
+   "priceUzs": 1100000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/side_table_tall_01.webp",
+   "modelUrl": "/models/side_table_tall_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-davra",
+   "slug": "davra-dumaloq-stol",
+   "asset": "round_wooden_table_02",
+   "names": {
+    "uz": "Davra dumaloq stol",
+    "ru": "Круглый стол «Даври»",
+    "en": "Davra round table"
+   },
+   "blurb": "A dark top, a panelled pedestal and slim metal legs. Seats two to four.",
+   "color": "Walnut",
+   "materials": [
+    "Walnut",
+    "Steel"
+   ],
+   "category": "table",
+   "style": "industrial",
+   "rooms": [
+    "dining",
+    "kitchen"
+   ],
+   "dimensions": {
+    "widthCm": 80,
+    "depthCm": 80,
+    "heightCm": 75
+   },
+   "priceUzs": 2600000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/round_wooden_table_02.webp",
+   "modelUrl": "/models/round_wooden_table_02.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-desk-ustoz",
+   "slug": "ustoz-yozuv-stoli",
+   "asset": "wooden_table_02",
+   "names": {
+    "uz": "Ustoz yozuv stoli",
+    "ru": "Письменный стол «Устоз»",
+    "en": "Ustoz writing table"
+   },
+   "blurb": "A plain wooden table with warm grain. For work or homework.",
+   "color": "Walnut",
+   "materials": [
+    "Oak"
+   ],
+   "category": "table",
+   "style": "scandinavian",
+   "rooms": [
+    "office",
+    "kids"
+   ],
+   "dimensions": {
+    "widthCm": 113,
+    "depthCm": 71,
+    "heightCm": 80
+   },
+   "priceUzs": 1900000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/wooden_table_02.webp",
+   "modelUrl": "/models/wooden_table_02.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-table-dasturxon",
+   "slug": "dasturxon-ovqat-stoli",
+   "asset": "dining_table",
+   "names": {
+    "uz": "Dasturxon ovqat stoli",
+    "ru": "Обеденный стол «Дастурхан»",
+    "en": "Dasturxon dining table"
+   },
+   "blurb": "A rustic table for six, dressed in a gingham cloth. For big family dinners.",
+   "color": "Walnut",
+   "materials": [
+    "Oak",
+    "Cotton"
+   ],
+   "category": "table",
+   "style": "bohemian",
+   "rooms": [
+    "dining",
+    "kitchen"
+   ],
+   "dimensions": {
+    "widthCm": 226,
+    "depthCm": 139,
+    "heightCm": 88
+   },
+   "priceUzs": 6200000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/dining_table.webp",
+   "modelUrl": "/models/dining_table.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-shelf-toq",
+   "slug": "toq-katakli-javon",
+   "asset": "wooden_display_shelves_01",
+   "names": {
+    "uz": "Toq katakli javon",
+    "ru": "Стеллаж «Ток» с ячейками",
+    "en": "Toq cube shelf"
+   },
+   "blurb": "Nine cubbies and three fabric bins. Room for books, toys and vases.",
+   "color": "Sand",
+   "materials": [
+    "Pine",
+    "Cotton"
+   ],
+   "category": "storage",
+   "style": "scandinavian",
+   "rooms": [
+    "living",
+    "kids",
+    "office"
+   ],
+   "dimensions": {
+    "widthCm": 108,
+    "depthCm": 37,
+    "heightCm": 156
+   },
+   "priceUzs": 2400000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/wooden_display_shelves_01.webp",
+   "modelUrl": "/models/wooden_display_shelves_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-shelf-qator",
+   "slug": "qator-tortmali-javon",
+   "asset": "drawer_cabinet",
+   "names": {
+    "uz": "Qator tortmali javon",
+    "ru": "Стеллаж «Котор» с ящиками",
+    "en": "Qator shelf with drawers"
+   },
+   "blurb": "A slim black metal frame, four wooden drawers and open shelves.",
+   "color": "Sand",
+   "materials": [
+    "Oak",
+    "Steel"
+   ],
+   "category": "storage",
+   "style": "industrial",
+   "rooms": [
+    "office",
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 114,
+    "depthCm": 49,
+    "heightCm": 188
+   },
+   "priceUzs": 4300000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/drawer_cabinet.webp",
+   "modelUrl": "/models/drawer_cabinet.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-sideboard-sandiq",
+   "slug": "sandiq-reykali-komod",
+   "asset": "modern_wooden_cabinet",
+   "names": {
+    "uz": "Sandiq reykali komod",
+    "ru": "Комод «Сандик» с реечными дверцами",
+    "en": "Sandiq slatted sideboard"
+   },
+   "blurb": "2.4 m long, curved slatted doors on slim metal legs. Works under a TV too.",
+   "color": "Walnut",
+   "materials": [
+    "Walnut",
+    "Oak",
+    "Steel"
+   ],
+   "category": "storage",
+   "style": "midCentury",
+   "rooms": [
+    "living",
+    "dining"
+   ],
+   "dimensions": {
+    "widthCm": 244,
+    "depthCm": 52,
+    "heightCm": 68
+   },
+   "priceUzs": 9800000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/modern_wooden_cabinet.webp",
+   "modelUrl": "/models/modern_wooden_cabinet.glb",
+   "inStock": false
+  },
+  {
+   "id": "fs-shelf-kitobxon",
+   "slug": "kitobxon-polat-stellaj",
+   "asset": "steel_frame_shelves_03",
+   "names": {
+    "uz": "Kitobxon poʻlat stellaj",
+    "ru": "Стеллаж «Китобхон» на стальной раме",
+    "en": "Kitobxon steel-frame shelving"
+   },
+   "blurb": "A black steel frame, wooden shelves and three drawers. Fills a whole wall.",
+   "color": "Walnut",
+   "materials": [
+    "Steel",
+    "Oak"
+   ],
+   "category": "storage",
+   "style": "industrial",
+   "rooms": [
+    "office",
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 235,
+    "depthCm": 72,
+    "heightCm": 231
+   },
+   "priceUzs": 7200000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/steel_frame_shelves_03.webp",
+   "modelUrl": "/models/steel_frame_shelves_03.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-nightstand-oy",
+   "slug": "oy-oymakor-tumba",
+   "asset": "ClassicNightstand_01",
+   "names": {
+    "uz": "Oy oʻymakor yotoq tumbasi",
+    "ru": "Резная тумба «Ой»",
+    "en": "Oy carved nightstand"
+   },
+   "blurb": "Dark wood, cabriole legs and an open shelf. For a classic bedroom.",
+   "color": "Brown",
+   "materials": [
+    "Walnut"
+   ],
+   "category": "storage",
+   "style": "modernLuxe",
+   "rooms": [
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 57,
+    "depthCm": 42,
+    "heightCm": 70
+   },
+   "priceUzs": 1700000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/ClassicNightstand_01.webp",
+   "modelUrl": "/models/ClassicNightstand_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-nightstand-moviy",
+   "slug": "moviy-yotoq-tumbasi",
+   "asset": "painted_wooden_nightstand",
+   "names": {
+    "uz": "Moviy yotoq tumbasi",
+    "ru": "Прикроватная тумба «Мовий»",
+    "en": "Moviy nightstand"
+   },
+   "blurb": "Worn blue paint, a single drawer and tapered legs.",
+   "color": "Indigo",
+   "materials": [
+    "Pine",
+    "Lacquer"
+   ],
+   "category": "storage",
+   "style": "coastal",
+   "rooms": [
+    "bedroom",
+    "kids"
+   ],
+   "dimensions": {
+    "widthCm": 51,
+    "depthCm": 51,
+    "heightCm": 62
+   },
+   "priceUzs": 1150000,
+   "store": {
+    "id": "demo-woodworks",
+    "name": "Demo Woodworks"
+   },
+   "imageUrl": "/products/painted_wooden_nightstand.webp",
+   "modelUrl": "/models/painted_wooden_nightstand.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-bed-osoyish",
+   "slug": "osoyish-tort-ustunli-karavot",
+   "asset": "GothicBed_01",
+   "names": {
+    "uz": "Osoyish toʻrt ustunli karavot",
+    "ru": "Кровать «Осойиш» с четырьмя столбиками",
+    "en": "Osoyish four-poster bed"
+   },
+   "blurb": "Carved walnut, a tall head- and footboard and four posts. Mattress included.",
+   "color": "Walnut",
+   "materials": [
+    "Walnut",
+    "Linen"
+   ],
+   "category": "bed",
+   "style": "modernLuxe",
+   "rooms": [
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 149,
+    "depthCm": 204,
+    "heightCm": 153,
+    "seatHeightCm": 58
+   },
+   "priceUzs": 16500000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/GothicBed_01.webp",
+   "modelUrl": "/models/GothicBed_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-bed-ipak",
+   "slug": "ipak-kunduzgi-sori",
+   "asset": "vintage_day_bed",
+   "names": {
+    "uz": "Ipak kunduzgi soʻri",
+    "ru": "Кушетка «Ипак»",
+    "en": "Ipak day bed"
+   },
+   "blurb": "A carved wooden frame, a soft mattress and a floral throw. For naps and for guests.",
+   "color": "Ecru",
+   "materials": [
+    "Oak",
+    "Cotton",
+    "Foam"
+   ],
+   "category": "bed",
+   "style": "bohemian",
+   "rooms": [
+    "living",
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 197,
+    "depthCm": 86,
+    "heightCm": 113,
+    "seatHeightCm": 45
+   },
+   "priceUzs": 6900000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/vintage_day_bed.webp",
+   "modelUrl": "/models/vintage_day_bed.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-lamp-quyosh",
+   "slug": "quyosh-shar-osma-chiroq",
+   "asset": "modern_ceiling_lamp_01",
+   "names": {
+    "uz": "Quyosh shar osma chiroq",
+    "ru": "Подвесной светильник «Куёш»",
+    "en": "Quyosh globe pendant"
+   },
+   "blurb": "A frosted glass globe with brushed metal fittings. Hangs over the dining table.",
+   "color": "White",
+   "materials": [
+    "Glass",
+    "Steel"
+   ],
+   "category": "lighting",
+   "style": "minimalist",
+   "rooms": [
+    "dining",
+    "kitchen"
+   ],
+   "dimensions": {
+    "widthCm": 43,
+    "depthCm": 43,
+    "heightCm": 95
+   },
+   "priceUzs": 1250000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/modern_ceiling_lamp_01.webp",
+   "modelUrl": "/models/modern_ceiling_lamp_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-lamp-ustaxona",
+   "slug": "ustaxona-osma-chiroq",
+   "asset": "hanging_industrial_lamp",
+   "names": {
+    "uz": "Ustaxona osma chiroq",
+    "ru": "Подвесной светильник «Устахона»",
+    "en": "Ustaxona industrial pendant"
+   },
+   "blurb": "A green-painted metal shade on a chain, with a protective cage. For a kitchen or hallway.",
+   "color": "Sage",
+   "materials": [
+    "Iron",
+    "Glass"
+   ],
+   "category": "lighting",
+   "style": "industrial",
+   "rooms": [
+    "kitchen",
+    "dining",
+    "hallway"
+   ],
+   "dimensions": {
+    "widthCm": 55,
+    "depthCm": 55,
+    "heightCm": 136
+   },
+   "priceUzs": 1650000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/hanging_industrial_lamp.webp",
+   "modelUrl": "/models/hanging_industrial_lamp.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-lamp-shamol",
+   "slug": "shamol-stol-chirogi",
+   "asset": "industrial_pipe_lamp",
+   "names": {
+    "uz": "Shamol stol chirogʻi",
+    "ru": "Настольная лампа «Шамол»",
+    "en": "Shamol pipe table lamp"
+   },
+   "blurb": "A pipe-metal stand on a heavy base with an exposed filament bulb. For a desk.",
+   "color": "Black",
+   "materials": [
+    "Iron",
+    "Glass"
+   ],
+   "category": "lighting",
+   "style": "industrial",
+   "rooms": [
+    "office",
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 18,
+    "depthCm": 26,
+    "heightCm": 36
+   },
+   "priceUzs": 890000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/industrial_pipe_lamp.webp",
+   "modelUrl": "/models/industrial_pipe_lamp.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-planter-bog",
+   "slug": "bog-sopol-tuvakdagi-gul",
+   "asset": "potted_plant_02",
+   "names": {
+    "uz": "Bogʻ sopol tuvakdagi gul",
+    "ru": "Растение «Бог» в керамическом горшке",
+    "en": "Bogʻ potted plant"
+   },
+   "blurb": "Variegated heart-shaped leaves in a wide terracotta pot. Likes a bright corner.",
+   "color": "Terracotta",
+   "materials": [
+    "Live plant",
+    "Terracotta"
+   ],
+   "category": "plants",
+   "style": "bohemian",
+   "rooms": [
+    "living",
+    "office"
+   ],
+   "dimensions": {
+    "widthCm": 70,
+    "depthCm": 66,
+    "heightCm": 84
+   },
+   "priceUzs": 480000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/potted_plant_02.webp",
+   "modelUrl": "/models/potted_plant_02.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-plant-chinor",
+   "slug": "chinor-katta-xonaki-gul",
+   "asset": "potted_plant_01",
+   "names": {
+    "uz": "Chinor katta xonaki gul",
+    "ru": "Большое растение «Чинор»",
+    "en": "Chinor tall house plant"
+   },
+   "blurb": "Tall and leafy, in a terracotta pedestal pot. For a hallway or by a window.",
+   "color": "Sage",
+   "materials": [
+    "Live plant",
+    "Terracotta"
+   ],
+   "category": "plants",
+   "style": "minimalist",
+   "rooms": [
+    "living",
+    "hallway"
+   ],
+   "dimensions": {
+    "widthCm": 59,
+    "depthCm": 63,
+    "heightCm": 134
+   },
+   "priceUzs": 650000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/potted_plant_01.webp",
+   "modelUrl": "/models/potted_plant_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-plant-tikan",
+   "slug": "tikan-sukkulent",
+   "asset": "potted_plant_04",
+   "names": {
+    "uz": "Tikan sukkulent",
+    "ru": "Суккулент «Тикан»",
+    "en": "Tikan succulent"
+   },
+   "blurb": "A small zebra haworthia in a ceramic pot. Barely needs water, lives on a shelf.",
+   "color": "Sage",
+   "materials": [
+    "Live plant",
+    "Ceramic"
+   ],
+   "category": "plants",
+   "style": "minimalist",
+   "rooms": [
+    "office",
+    "kitchen"
+   ],
+   "dimensions": {
+    "widthCm": 17,
+    "depthCm": 19,
+    "heightCm": 27
+   },
+   "priceUzs": 120000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/potted_plant_04.webp",
+   "modelUrl": "/models/potted_plant_04.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-vase-loy",
+   "slug": "loy-sopol-guldon",
+   "asset": "ceramic_vase_01",
+   "names": {
+    "uz": "Loy sopol guldon",
+    "ru": "Керамическая ваза «Лой»",
+    "en": "Loy ceramic vase"
+   },
+   "blurb": "Tall, glossy white ceramic with a fluted rim. One branch is enough.",
+   "color": "White",
+   "materials": [
+    "Ceramic"
+   ],
+   "category": "other",
+   "style": "minimalist",
+   "rooms": [
+    "living",
+    "bedroom",
+    "hallway"
+   ],
+   "dimensions": {
+    "widthCm": 20,
+    "depthCm": 20,
+    "heightCm": 40
+   },
+   "priceUzs": 380000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/ceramic_vase_01.webp",
+   "modelUrl": "/models/ceramic_vase_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-cushions-olov",
+   "slug": "olov-yostiqchalar",
+   "asset": "throw_pillows_01",
+   "names": {
+    "uz": "Olov yostiqchalar",
+    "ru": "Подушки «Олов»",
+    "en": "Olov throw pillows"
+   },
+   "blurb": "Two pillows in a red and ochre zigzag. They wake up a neutral sofa.",
+   "color": "Terracotta",
+   "materials": [
+    "Cotton"
+   ],
+   "category": "textiles",
+   "style": "bohemian",
+   "rooms": [
+    "living",
+    "bedroom"
+   ],
+   "dimensions": {
+    "widthCm": 94,
+    "depthCm": 45,
+    "heightCm": 45
+   },
+   "priceUzs": 420000,
+   "store": {
+    "id": "demo-atelier",
+    "name": "Demo Atelier"
+   },
+   "imageUrl": "/products/throw_pillows_01.webp",
+   "modelUrl": "/models/throw_pillows_01.glb",
+   "inStock": true
+  },
+  {
+   "id": "fs-mirror-ganch",
+   "slug": "ganch-oymakor-oyna",
+   "asset": "ornate_mirror_01",
+   "names": {
+    "uz": "Ganch oʻymakor oyna",
+    "ru": "Резное зеркало «Ганч»",
+    "en": "Ganch carved mirror"
+   },
+   "blurb": "An arched mirror with a gilded floral crest and rope-carved frame. For a hallway wall.",
+   "color": "Brass",
+   "materials": [
+    "Glass",
+    "Brass"
+   ],
+   "category": "wall-decor",
+   "style": "modernLuxe",
+   "rooms": [
+    "hallway",
+    "living"
+   ],
+   "dimensions": {
+    "widthCm": 49,
+    "depthCm": 3,
+    "heightCm": 74
+   },
+   "priceUzs": 2900000,
+   "store": {
+    "id": "demo-light-green",
+    "name": "Demo Light & Green"
+   },
+   "imageUrl": "/products/ornate_mirror_01.webp",
+   "modelUrl": "/models/ornate_mirror_01.glb",
+   "inStock": true
+  }
+ ]
+}

@@ -1,8 +1,5 @@
 /** Public surface of the capture feature. */
 export { CaptureStyles, Bezel, ArrowButton, Eyebrow, Notice, Rise, StepRail } from './Chrome'
-export { CompassRing } from './CompassRing'
-export { useCaptureFlow } from './useCaptureFlow'
-export type { CaptureFlow } from './useCaptureFlow'
 export { ANGLES, ANGLE_ORDER, REQUIRED_ANGLE_IDS, RECOMMENDED_ANGLE_IDS, angleById } from './contract'
 export {
   cacheRecord,

@@ -3,32 +3,10 @@
  *
  * `prepareCapture()` in `src/lib/image.js` owns everything that gets sent to
  * `/api/render` (1280px, JPEG q0.85, tuned to the 30 MB body limit) and is used
- * unchanged. The two functions here serve different jobs: pulling a still out
- * of the live `<video>` so `prepareCapture()` has a file to work on, and making
- * a much smaller copy so a finished project still fits in localStorage.
+ * unchanged. The helpers here serve a different job: making a much smaller copy
+ * so a finished project still fits in localStorage, and handing a result back
+ * to the visitor as a download or a share.
  */
-
-/** Pull the current video frame out as a JPEG blob plus the canvas it drew on. */
-export async function grabFrame(
-  video: HTMLVideoElement
-): Promise<{ blob: Blob; canvas: HTMLCanvasElement }> {
-  const width = video.videoWidth
-  const height = video.videoHeight
-  if (!width || !height) throw new Error('camera-not-ready')
-
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('canvas-unavailable')
-  ctx.drawImage(video, 0, 0, width, height)
-
-  const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob(resolve, 'image/jpeg', 0.92)
-  })
-  if (!blob) throw new Error('frame-encode-failed')
-  return { blob, canvas }
-}
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {

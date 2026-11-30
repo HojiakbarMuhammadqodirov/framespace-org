@@ -6,6 +6,10 @@
 // - Sessions: 32 random bytes sent to the browser in an httpOnly cookie; only
 //   the SHA-256 of the token is stored, so a leaked data file cannot be replayed.
 // - Storage: data/auth.json via the atomic JsonStore.
+// - Plans: every user carries `role` ('consumer' | 'store'), `plan` (an id
+//   from plans.js, default 'free'), `planStatus` and `planRenewsAt`. Only
+//   billing.js writes them (updatePlan); resolvePlan() applies the clock, so a
+//   lapsed subscription reads as free without a background job.
 
 import crypto from 'node:crypto'
 import path from 'node:path'
@@ -14,6 +18,7 @@ import express from 'express'
 
 import { JsonStore } from './lib/jsonStore.js'
 import { HttpError, asyncRoute, badRequest, isProd, rateLimit } from './lib/http.js'
+import { DEFAULT_PLAN_ID, PLANS, getPlan } from './plans.js'
 
 const scrypt = promisify(crypto.scrypt)
 
@@ -22,6 +27,35 @@ const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const SCRYPT = { N: 32768, r: 8, p: 1, keylen: 64, maxmem: 64 * 1024 * 1024 }
 const MIN_PASSWORD = 8
 const MAX_PASSWORD = 512
+
+export const ROLES = ['consumer', 'store']
+/** A paid plan whose period ended while still `active` keeps working this long (a late renewal / retry). */
+const RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000
+const STORE_ID_RE = /^[a-z0-9][a-z0-9-]{1,47}$/
+
+/**
+ * The plan a stored user actually has right now. Stored fields are what was
+ * last written (checkout, cancel, a provider webhook); this applies time to
+ * them without a write, so a lapsed subscription reads as free the moment it
+ * lapses instead of waiting for a cron job.
+ *
+ *   planStatus: 'active'   — paid and renewing (or free, which never ends)
+ *               'canceled' — paid until planRenewsAt, then free
+ *               'past_due' — the provider is retrying a payment (grace)
+ *               'expired'  — computed only: the period ended
+ */
+export function resolvePlan(u, now = Date.now()) {
+  const stored = PLANS.some((p) => p.id === u?.plan) ? u.plan : DEFAULT_PLAN_ID
+  if (stored === DEFAULT_PLAN_ID) return { plan: DEFAULT_PLAN_ID, planStatus: 'active', planRenewsAt: null }
+  const status = u.planStatus || 'active'
+  const renewsAt = u.planRenewsAt || null
+  const end = renewsAt ? Date.parse(renewsAt) : NaN
+  const grace = status === 'canceled' ? 0 : RENEWAL_GRACE_MS
+  if (Number.isFinite(end) && now > end + grace) {
+    return { plan: DEFAULT_PLAN_ID, planStatus: 'expired', planRenewsAt: null, lapsedPlan: stored }
+  }
+  return { plan: stored, planStatus: status, planRenewsAt: renewsAt }
+}
 
 /**
  * @param {{ dataDir: string, extras?: (user: {id: string}) => Promise<object> | object }} options
@@ -95,11 +129,54 @@ export function createAuth({ dataDir, extras }) {
       else if (name.length > 80) fields.name = 'Keep your name under 80 characters.'
     }
 
+    let role = 'consumer'
+    let storeId = null
+    if (withName) {
+      const type = b.accountType ?? b.role
+      if (type !== undefined && type !== null && type !== '') {
+        if (!ROLES.includes(type)) fields.accountType = `Use one of: ${ROLES.join(', ')}.`
+        else role = type
+      }
+      if (role === 'store' && b.storeId !== undefined && b.storeId !== null && b.storeId !== '') {
+        const wanted = String(b.storeId).trim().toLowerCase()
+        if (!STORE_ID_RE.test(wanted)) fields.storeId = 'Use 2–48 lowercase letters, digits and dashes.'
+        else storeId = wanted
+      }
+    }
+
     if (Object.keys(fields).length) throw badRequest('Check the highlighted fields.', fields)
-    return { email, password, name }
+    return { email, password, name, role, storeId }
   }
 
-  const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.createdAt })
+  /** A store's public id: what orders and the catalog point at. */
+  function makeStoreId(name, taken) {
+    const base =
+      String(name)
+        .normalize('NFKD')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 40) || 'store'
+    let id = base.length >= 2 ? base : `store-${base}`
+    while (taken.has(id)) id = `${base}-${crypto.randomBytes(2).toString('hex')}`
+    return id
+  }
+
+  const publicUser = (u) => {
+    const plan = resolvePlan(u)
+    const out = {
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      createdAt: u.createdAt,
+      role: u.role === 'store' ? 'store' : 'consumer',
+      plan: plan.plan,
+      planStatus: plan.planStatus,
+      planRenewsAt: plan.planRenewsAt,
+    }
+    if (out.role === 'store') out.storeId = u.storeId || null
+    return out
+  }
 
   // ---------------------------------------------------------------- cookies
   function readToken(req) {
@@ -166,7 +243,7 @@ export function createAuth({ dataDir, extras }) {
     '/signup',
     signupLimit,
     asyncRoute(async (req, res) => {
-      const { email, password, name } = readCredentials(req.body, { withName: true })
+      const { email, password, name, role, storeId } = readCredentials(req.body, { withName: true })
       const passwordHash = await hashPassword(password)
       const user = await store.update(async (data) => {
         if (data.users.some((u) => u.email === email)) {
@@ -181,6 +258,20 @@ export function createAuth({ dataDir, extras }) {
           email,
           passwordHash,
           createdAt: new Date().toISOString(),
+          role,
+          plan: DEFAULT_PLAN_ID,
+          planStatus: 'active',
+          planRenewsAt: null,
+        }
+        if (role === 'store') {
+          const taken = new Set(data.users.map((u) => u.storeId).filter(Boolean))
+          if (storeId && taken.has(storeId)) {
+            throw new HttpError(409, 'That store address is taken.', {
+              code: 'store_id_taken',
+              fields: { storeId: 'That store address is taken.' },
+            })
+          }
+          created.storeId = storeId || makeStoreId(name, taken)
         }
         data.users.push(created)
         await startSession(res, created, req, data)
@@ -233,12 +324,41 @@ export function createAuth({ dataDir, extras }) {
         // Guests are a normal state, not an error: answering 200 keeps every
         // anonymous page load from logging a failed request in the console.
         res.set('Cache-Control', 'no-store')
-        return res.json({ user: null })
+        return res.json({ user: null, plan: null, entitlements: [], usage: null })
       }
       res.set('Cache-Control', 'no-store')
       res.json(await withExtras(user))
     })
   )
 
-  return { router, currentUser }
+  /** The public record for one id, or null. */
+  async function getUser(id) {
+    return store.read((data) => {
+      const u = data.users.find((x) => x.id === id)
+      return u ? publicUser(u) : null
+    })
+  }
+
+  /**
+   * Change a user's plan fields (billing only). `patch` may set plan,
+   * planStatus, planRenewsAt and billing (provider refs). Returns the new
+   * public record, or null for an unknown id.
+   */
+  async function updatePlan(id, patch) {
+    return store.update((data) => {
+      const u = data.users.find((x) => x.id === id)
+      if (!u) return null
+      if (patch.plan !== undefined) u.plan = getPlan(patch.plan).id
+      if (patch.planStatus !== undefined) u.planStatus = patch.planStatus
+      if (patch.planRenewsAt !== undefined) u.planRenewsAt = patch.planRenewsAt
+      if (patch.billing !== undefined) u.billing = { ...(u.billing || {}), ...patch.billing }
+      u.planUpdatedAt = new Date().toISOString()
+      return publicUser(u)
+    })
+  }
+
+  /** The signed-in user's answer in the same shape as /me (with extras). */
+  const accountAnswer = (user) => withExtras(user)
+
+  return { router, currentUser, getUser, updatePlan, accountAnswer }
 }

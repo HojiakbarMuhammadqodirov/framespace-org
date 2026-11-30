@@ -81,11 +81,11 @@ const PUBLIC2: Bundle = {
     business: {
       plinthTag: 'Doʻkon katalogi',
       points: [
-        { title: 'Haqiqiy oʻlchamda', body: 'Mahsulotingiz xaridor xonasiga santimetrigacha toʻgʻri tushadi.' },
-        { title: 'Soʻmdagi narx bilan', body: 'Narx va mavjudlik loyihaning oʻzida — xaridor qayerdan olishni biladi.' },
-        { title: 'Toʻgʻridan-toʻgʻri murojaatlar', body: 'Qiziqqan xaridorlar sizga oʻzi yozadi, vositachisiz.' },
+        { title: 'Bir marta yuklang', body: 'Mahsulot suratlari va narxlari — qolganini FrameSpace 3D ga aylantiradi.' },
+        { title: 'Haqiqiy xonalarda', body: 'Buyumlaringiz xaridor xonasida uning yorugʻi va soyasi bilan koʻrinadi.' },
+        { title: 'Sotganda toʻlang', body: 'Oylik toʻlovdan tashqari komissiya faqat FrameSpace orqali kelgan buyurtmadan.' },
       ],
-      ctaTitle: 'Doʻkoningizni katalogga qoʻshamizmi?',
+      ctaTitle: 'Doʻkoningizni ochamizmi?',
     },
     gallery: {
       count: '{{count}} ta xona',
@@ -182,11 +182,11 @@ const PUBLIC2: Bundle = {
     business: {
       plinthTag: 'Каталог магазина',
       points: [
-        { title: 'В реальном размере', body: 'Ваш товар встаёт в комнату покупателя с точностью до сантиметра.' },
-        { title: 'С ценой в сумах', body: 'Цена и наличие прямо в проекте — покупатель знает, где купить.' },
-        { title: 'Прямые обращения', body: 'Заинтересованные покупатели пишут вам сами, без посредников.' },
+        { title: 'Загрузите один раз', body: 'Фото и цены товаров — остальное FrameSpace превратит в 3D.' },
+        { title: 'В настоящих комнатах', body: 'Ваши вещи стоят в комнате покупателя — с её светом и тенью.' },
+        { title: 'Платите, когда продаёте', body: 'Кроме месячной оплаты — комиссия только с заказов через FrameSpace.' },
       ],
-      ctaTitle: 'Добавим ваш магазин в каталог?',
+      ctaTitle: 'Откроем ваш магазин?',
     },
     gallery: {
       count: 'Комнат: {{count}}',
@@ -281,13 +281,13 @@ const PUBLIC2: Bundle = {
       required: 'required',
     },
     business: {
-      plinthTag: 'Store catalogue',
+      plinthTag: 'Store catalog',
       points: [
-        { title: 'At true size', body: 'Your product lands in the buyer’s room accurate to the centimetre.' },
-        { title: 'With the price in som', body: 'Price and stock sit inside the project — the buyer knows where to get it.' },
-        { title: 'Direct enquiries', body: 'Interested buyers write to you themselves, with no middleman.' },
+        { title: 'Upload once', body: 'Product photos and prices. FrameSpace turns them into 3D.' },
+        { title: 'Shown in real rooms', body: 'Your pieces stand in the shopper’s room, in its own light and shadow.' },
+        { title: 'Pay as you sell', body: 'Beyond the monthly fee, commission applies only to orders placed through FrameSpace.' },
       ],
-      ctaTitle: 'Shall we add your store to the catalogue?',
+      ctaTitle: 'Ready to open your store?',
     },
     gallery: {
       count: '{{count}} rooms',
@@ -380,13 +380,13 @@ const bundle: Bundle = {
     pages: {
       howItWorks: {
         eyebrow: 'Qanday ishlaydi',
-        title: 'Suratdan tayyor xonagacha — uch qadam.',
-        lead: 'Xonani suratga olasiz, uslub va byudjetni tanlaysiz, natijani oʻz xonangizda koʻrasiz.',
+        title: 'Bitta suratdan jihozlangan xonagacha.',
+        lead: 'Xaridor xonasini suratga oladi, FrameSpace unga haqiqiy doʻkonlardagi mebelni haqiqiy yorugʻ bilan joylaydi.',
       },
       pricing: {
         eyebrow: 'Narxlar',
-        title: 'Bepul boshlang. Kerak boʻlganda kengaytiring.',
-        lead: 'Birinchi xona bepul. Koʻproq loyiha kerak boʻlsa — Pro yoki Studio.',
+        title: 'Doʻkonlar va xaridorlar uchun aniq narxlar.',
+        lead: 'Doʻkon oylik toʻlov va kichik komissiya toʻlaydi. Xaridorning birinchi renderi bepul.',
       },
       faq: {
         eyebrow: 'Savollar',
@@ -395,12 +395,14 @@ const bundle: Bundle = {
       },
     },
     forBusinessPage: {
-      eyebrow: 'Biznes uchun',
-      title: 'Mebelingiz xaridorning oʻz xonasida.',
-      lead: 'Doʻkoningiz mahsulotlari FrameSpace loyihalarida haqiqiy oʻlcham va narx bilan koʻrinadi — xaridor sotib olishdan oldin ishonch hosil qiladi.',
-      cta: 'Biz bilan bogʻlaning',
-      seoTitle: 'Biznes uchun — FrameSpace',
-      seoDescription: 'Mebellaringizni xaridorning oʻz xonasida koʻrsating. FrameSpace katalogiga doʻkoningizni qoʻshing.',
+      eyebrow: 'Mebel doʻkonlari uchun',
+      title: 'Xaridorlaringiz xonasida soting.',
+      lead: 'Katalogni yuklang — FrameSpace mahsulot suratlarini 3D modelga aylantiradi va ularni xaridorlarning haqiqiy xonalariga joylaydi.',
+      priceLine: 'Oyiga {{price}} + FrameSpace orqali buyurtmadan {{rate}}',
+      signup: 'Doʻkon ochish',
+      cta: 'Bizga yozing',
+      seoTitle: 'Mebel doʻkonlari uchun — FrameSpace',
+      seoDescription: 'Mebelingizni xaridorning oʻz xonasida koʻrsating. Oyiga {{price}} va buyurtmadan {{rate}}.',
     },
     legal: {
       "eyebrow": "Huquqiy",
@@ -543,13 +545,13 @@ const bundle: Bundle = {
     pages: {
       howItWorks: {
         eyebrow: 'Как это работает',
-        title: 'От фото до готовой комнаты — три шага.',
-        lead: 'Вы фотографируете комнату, выбираете стиль и бюджет и видите результат в своей же комнате.',
+        title: 'От одного фото до обставленной комнаты.',
+        lead: 'Покупатель фотографирует комнату, а FrameSpace ставит в неё мебель из реальных магазинов — с настоящим светом.',
       },
       pricing: {
         eyebrow: 'Цены',
-        title: 'Начните бесплатно. Расширяйте, когда понадобится.',
-        lead: 'Первая комната бесплатно. Нужно больше проектов — Pro или Studio.',
+        title: 'Понятные цены для магазинов и покупателей.',
+        lead: 'Магазин платит в месяц и небольшую комиссию. Первый рендер покупателя — бесплатно.',
       },
       faq: {
         eyebrow: 'Вопросы',
@@ -558,12 +560,14 @@ const bundle: Bundle = {
       },
     },
     forBusinessPage: {
-      eyebrow: 'Для бизнеса',
-      title: 'Ваша мебель — в комнате покупателя.',
-      lead: 'Товары вашего магазина появляются в проектах FrameSpace с реальными размерами и ценой — покупатель уверен ещё до покупки.',
-      cta: 'Связаться с нами',
-      seoTitle: 'Для бизнеса — FrameSpace',
-      seoDescription: 'Покажите свою мебель в комнате покупателя. Добавьте магазин в каталог FrameSpace.',
+      eyebrow: 'Для мебельных магазинов',
+      title: 'Продавайте в комнатах своих покупателей.',
+      lead: 'Загрузите каталог — FrameSpace превратит фото товаров в 3D-модели и поставит их в настоящие комнаты покупателей.',
+      priceLine: '{{price}} в месяц + {{rate}} с заказа через FrameSpace',
+      signup: 'Открыть магазин',
+      cta: 'Написать нам',
+      seoTitle: 'Для мебельных магазинов — FrameSpace',
+      seoDescription: 'Покажите свою мебель в комнате покупателя. {{price}} в месяц и {{rate}} с заказа.',
     },
     legal: {
       "eyebrow": "Правовая информация",
@@ -706,13 +710,13 @@ const bundle: Bundle = {
     pages: {
       howItWorks: {
         eyebrow: 'How it works',
-        title: 'From a photo to a finished room — three steps.',
-        lead: 'You photograph the room, pick a style and a budget, and see the result in your own room.',
+        title: 'From one photo to a furnished room.',
+        lead: 'A shopper photographs their room, and FrameSpace places furniture from real stores into it, with real light.',
       },
       pricing: {
         eyebrow: 'Pricing',
-        title: 'Start free. Grow when you need to.',
-        lead: 'Your first room is free. Need more projects — Pro or Studio.',
+        title: 'Clear prices for stores and shoppers.',
+        lead: 'Stores pay a monthly fee and a small commission. A shopper’s first render is free.',
       },
       faq: {
         eyebrow: 'Questions',
@@ -721,12 +725,14 @@ const bundle: Bundle = {
       },
     },
     forBusinessPage: {
-      eyebrow: 'For business',
-      title: 'Your furniture, in the buyer’s own room.',
-      lead: 'Your store’s products appear in FrameSpace projects at their real size and price — buyers are sure before they buy.',
-      cta: 'Get in touch',
-      seoTitle: 'For business — FrameSpace',
-      seoDescription: 'Show your furniture in the buyer’s own room. Add your store to the FrameSpace catalog.',
+      eyebrow: 'For furniture stores',
+      title: 'Sell in your customers’ own rooms.',
+      lead: 'Upload your catalog. FrameSpace turns product photos into 3D models and places them in shoppers’ real rooms.',
+      priceLine: '{{price}} a month + {{rate}} per order placed through FrameSpace',
+      signup: 'Open a store',
+      cta: 'Talk to us',
+      seoTitle: 'For furniture stores — FrameSpace',
+      seoDescription: 'Show your furniture in the shopper’s own room. {{price}} a month and {{rate}} per order.',
     },
     legal: {
       "eyebrow": "Legal",

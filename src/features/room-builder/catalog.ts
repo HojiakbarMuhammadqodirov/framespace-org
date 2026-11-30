@@ -1,14 +1,20 @@
 /**
  * The furniture catalogue.
  *
- * There are no .glb assets in this repository and none are wanted, so every
- * piece is described here as a box of real dimensions and built from primitive
- * geometry in src/three/builder. Prices are UZS, mid-market Tashkent retail —
- * they exist to make the budget counter mean something, not as a price list.
+ * Every piece is described here as a box of real dimensions. Most are built
+ * from primitive geometry in src/three/builder; the ones with a `model` load a
+ * real `.glb` from /public/models on capable devices (the code-built body is
+ * the loading state and the low-tier fallback). The "real" block at the end
+ * is CC0 Poly Haven furniture (src/three/furniture/assets.ts): their `w/d/h`
+ * are the models' measured dimensions, so what is placed is true to size.
+ * Prices are UZS, mid-market Tashkent retail — they exist to make the budget
+ * counter mean something, not as a price list.
  *
  * Labels are NOT here: they live in src/i18n/sections/builder.ts under
  * `builder.catalog.<id>`, because the catalogue is data and data is not copy.
  */
+import { isRealModelId, productImageUrl, realModelUrl } from '@/three/furniture/assets'
+
 import type { FloorKey, Item, ItemSize, MaterialKey } from './types'
 
 export type CatalogGroup = 'seating' | 'tables' | 'storage' | 'sleep' | 'soft' | 'lighting'
@@ -51,9 +57,10 @@ export interface CatalogEntry {
   /** Carries a lamp in the "lamps only" lighting preset. */
   emits?: boolean
   /**
-   * A scanned/modelled .glb that replaces the code-built body on capable
-   * devices (see src/three/builder/models.ts). The code-built body stays as
-   * the loading state and as the whole story on low-tier GPUs.
+   * A scanned/modelled .glb (/public/models/<model>.glb) that replaces the
+   * code-built body on capable devices (see src/three/builder/GlbBody.tsx).
+   * The code-built body stays as the loading state and as the whole story on
+   * low-tier GPUs. For Poly Haven pieces this is the asset id.
    */
   model?: string
   /** False when the piece's look is baked into its model and cannot be re-coloured. */
@@ -368,6 +375,415 @@ export const CATALOG: CatalogEntry[] = [
     emits: true,
     apiCategory: 'lighting',
   },
+  /* ------------------------------------------------------------------
+   * Real, true-to-size pieces: CC0 Poly Haven models (see docs/MODELS.md).
+   * w/d/h are the optimised models' measured bounding boxes.
+   * ------------------------------------------------------------------ */
+  {
+    id: 'sofaChesterfield',
+    kind: 'sofa',
+    group: 'seating',
+    w: 1.81,
+    d: 0.82,
+    h: 0.71,
+    model: 'sofa_02',
+    tintable: false,
+    price: 8_900_000,
+    hugsWall: true,
+    material: 'ink',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'sofaVictorian',
+    kind: 'sofa',
+    group: 'seating',
+    w: 2.73,
+    d: 0.93,
+    h: 1.12,
+    model: 'sofa_03',
+    tintable: false,
+    price: 14_500_000,
+    hugsWall: true,
+    material: 'walnut',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'armchairOak',
+    kind: 'armchair',
+    group: 'seating',
+    w: 0.82,
+    d: 0.99,
+    h: 1.02,
+    model: 'modern_arm_chair_01',
+    tintable: false,
+    price: 4_200_000,
+    hugsWall: false,
+    material: 'oak',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'loungeChair',
+    kind: 'armchair',
+    group: 'seating',
+    w: 1.01,
+    d: 1.19,
+    h: 1.17,
+    model: 'mid_century_lounge_chair',
+    tintable: false,
+    price: 7_800_000,
+    hugsWall: false,
+    material: 'clay',
+    legs: 0,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'armchairCarved',
+    kind: 'armchair',
+    group: 'seating',
+    w: 0.85,
+    d: 0.77,
+    h: 1.07,
+    model: 'ArmChair_01',
+    tintable: false,
+    price: 5_600_000,
+    hugsWall: false,
+    material: 'linen',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'ottomanLeather',
+    kind: 'pouf',
+    group: 'seating',
+    w: 0.89,
+    d: 0.62,
+    h: 0.62,
+    model: 'Ottoman_01',
+    tintable: false,
+    price: 2_300_000,
+    hugsWall: false,
+    material: 'ink',
+    legs: 0,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'diningChairTufted',
+    kind: 'chair',
+    group: 'seating',
+    w: 0.43,
+    d: 0.58,
+    h: 0.97,
+    model: 'dining_chair_02',
+    tintable: false,
+    price: 1_450_000,
+    hugsWall: false,
+    material: 'walnut',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'chairFarmhouse',
+    kind: 'chair',
+    group: 'seating',
+    w: 0.43,
+    d: 0.54,
+    h: 0.96,
+    model: 'painted_wooden_chair_01',
+    tintable: false,
+    price: 680_000,
+    hugsWall: false,
+    material: 'linen',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'barStool',
+    kind: 'chair',
+    group: 'seating',
+    w: 0.48,
+    d: 0.49,
+    h: 0.75,
+    model: 'bar_chair_round_01',
+    tintable: false,
+    price: 890_000,
+    hugsWall: false,
+    material: 'walnut',
+    legs: 4,
+    apiCategory: 'seating',
+  },
+  {
+    id: 'coffeeTableStone',
+    kind: 'lowTable',
+    group: 'tables',
+    w: 1.2,
+    d: 0.6,
+    h: 0.39,
+    model: 'modern_coffee_table_01',
+    tintable: false,
+    price: 3_400_000,
+    hugsWall: false,
+    material: 'oak',
+    legs: 4,
+    apiCategory: 'table',
+  },
+  {
+    id: 'coffeeTableLattice',
+    kind: 'lowTable',
+    group: 'tables',
+    w: 1.2,
+    d: 1.2,
+    h: 0.37,
+    model: 'modern_coffee_table_02',
+    tintable: false,
+    price: 5_900_000,
+    hugsWall: false,
+    material: 'ink',
+    legs: 0,
+    apiCategory: 'table',
+  },
+  {
+    id: 'coffeeTableMarble',
+    kind: 'lowTable',
+    group: 'tables',
+    w: 1.3,
+    d: 1.3,
+    h: 0.49,
+    model: 'coffee_table_round_01',
+    tintable: false,
+    price: 4_700_000,
+    hugsWall: false,
+    material: 'linen',
+    legs: 0,
+    apiCategory: 'table',
+  },
+  {
+    id: 'sideTableOak',
+    kind: 'sideTable',
+    group: 'tables',
+    w: 0.55,
+    d: 0.45,
+    h: 0.55,
+    model: 'side_table_01',
+    tintable: false,
+    price: 950_000,
+    hugsWall: false,
+    material: 'oak',
+    legs: 0,
+    apiCategory: 'table',
+  },
+  {
+    id: 'sideTableTall',
+    kind: 'sideTable',
+    group: 'tables',
+    w: 0.38,
+    d: 0.38,
+    h: 0.76,
+    model: 'side_table_tall_01',
+    tintable: false,
+    price: 1_100_000,
+    hugsWall: false,
+    material: 'walnut',
+    legs: 0,
+    apiCategory: 'table',
+  },
+  {
+    id: 'tableRound',
+    kind: 'diningTable',
+    group: 'tables',
+    w: 0.8,
+    d: 0.8,
+    h: 0.75,
+    model: 'round_wooden_table_02',
+    tintable: false,
+    price: 2_600_000,
+    hugsWall: false,
+    material: 'ink',
+    legs: 4,
+    apiCategory: 'table',
+  },
+  {
+    id: 'writingTable',
+    kind: 'desk',
+    group: 'tables',
+    w: 1.13,
+    d: 0.71,
+    h: 0.8,
+    model: 'wooden_table_02',
+    tintable: false,
+    price: 1_900_000,
+    hugsWall: true,
+    material: 'walnut',
+    legs: 4,
+    apiCategory: 'table',
+  },
+  {
+    id: 'diningTableRustic',
+    kind: 'diningTable',
+    group: 'tables',
+    w: 2.26,
+    d: 1.39,
+    h: 0.88,
+    model: 'dining_table',
+    tintable: false,
+    price: 6_200_000,
+    hugsWall: false,
+    material: 'oak',
+    legs: 4,
+    apiCategory: 'table',
+  },
+  {
+    id: 'shelfCubby',
+    kind: 'shelf',
+    group: 'storage',
+    w: 1.08,
+    d: 0.37,
+    h: 1.56,
+    model: 'wooden_display_shelves_01',
+    tintable: false,
+    price: 2_400_000,
+    hugsWall: true,
+    material: 'oak',
+    legs: 0,
+    apiCategory: 'storage',
+  },
+  {
+    id: 'shelfDrawers',
+    kind: 'shelf',
+    group: 'storage',
+    w: 1.14,
+    d: 0.49,
+    h: 1.88,
+    model: 'drawer_cabinet',
+    tintable: false,
+    price: 4_300_000,
+    hugsWall: true,
+    material: 'oak',
+    legs: 0,
+    apiCategory: 'storage',
+  },
+  {
+    id: 'sideboardSlatted',
+    kind: 'sideboard',
+    group: 'storage',
+    w: 2.44,
+    d: 0.52,
+    h: 0.68,
+    model: 'modern_wooden_cabinet',
+    tintable: false,
+    price: 9_800_000,
+    hugsWall: true,
+    material: 'walnut',
+    legs: 4,
+    apiCategory: 'storage',
+  },
+  {
+    id: 'shelvingSteel',
+    kind: 'shelf',
+    group: 'storage',
+    w: 2.35,
+    d: 0.72,
+    h: 2.31,
+    model: 'steel_frame_shelves_03',
+    tintable: false,
+    price: 7_200_000,
+    hugsWall: true,
+    material: 'oak',
+    legs: 0,
+    apiCategory: 'storage',
+  },
+  {
+    id: 'nightstandCarved',
+    kind: 'nightstand',
+    group: 'sleep',
+    w: 0.57,
+    d: 0.42,
+    h: 0.7,
+    model: 'ClassicNightstand_01',
+    tintable: false,
+    price: 1_700_000,
+    hugsWall: true,
+    material: 'ink',
+    legs: 4,
+    apiCategory: 'storage',
+  },
+  {
+    id: 'nightstandPainted',
+    kind: 'nightstand',
+    group: 'sleep',
+    w: 0.51,
+    d: 0.51,
+    h: 0.62,
+    model: 'painted_wooden_nightstand',
+    tintable: false,
+    price: 1_150_000,
+    hugsWall: true,
+    material: 'ink',
+    legs: 4,
+    apiCategory: 'storage',
+  },
+  {
+    id: 'bedFourPoster',
+    kind: 'bed',
+    group: 'sleep',
+    w: 1.49,
+    d: 2.04,
+    h: 1.53,
+    model: 'GothicBed_01',
+    tintable: false,
+    price: 16_500_000,
+    hugsWall: true,
+    material: 'walnut',
+    legs: 0,
+    apiCategory: 'bed',
+  },
+  {
+    id: 'dayBed',
+    kind: 'sofa',
+    group: 'sleep',
+    w: 1.97,
+    d: 0.86,
+    h: 1.13,
+    model: 'vintage_day_bed',
+    tintable: false,
+    price: 6_900_000,
+    hugsWall: true,
+    material: 'linen',
+    legs: 4,
+    apiCategory: 'bed',
+  },
+  {
+    id: 'plantLarge',
+    kind: 'plant',
+    group: 'soft',
+    w: 0.59,
+    d: 0.63,
+    h: 1.34,
+    model: 'potted_plant_01',
+    tintable: false,
+    price: 650_000,
+    hugsWall: false,
+    material: 'olive',
+    legs: 0,
+    apiCategory: 'plants',
+  },
+  {
+    id: 'plantMedium',
+    kind: 'plant',
+    group: 'soft',
+    w: 0.7,
+    d: 0.66,
+    h: 0.84,
+    model: 'potted_plant_02',
+    tintable: false,
+    price: 480_000,
+    hugsWall: false,
+    material: 'olive',
+    legs: 0,
+    apiCategory: 'plants',
+  },
 ]
 
 export const CATALOG_GROUPS: CatalogGroup[] = [
@@ -380,6 +796,23 @@ export const CATALOG_GROUPS: CatalogGroup[] = [
 ]
 
 const BY_ID = new Map(CATALOG.map((entry) => [entry.id, entry]))
+
+/**
+ * The clean product shot of a piece (`/products/<model>.webp`, 800 px, whole
+ * object on white), or null for code-built pieces. This is the reference
+ * image to send to the image model so it places THIS piece into a photo.
+ */
+export function referenceImageFor(entry: CatalogEntry): string | null {
+  return entry.model && isRealModelId(entry.model) ? productImageUrl(entry.model) : null
+}
+
+/** The `.glb` a piece loads on the high tier, or null for code-built pieces. */
+export function modelUrlFor(entry: CatalogEntry): string | null {
+  if (!entry.model) return null
+  return isRealModelId(entry.model)
+    ? realModelUrl(entry.model)
+    : `${import.meta.env.BASE_URL}models/${entry.model}.glb`
+}
 
 /** Never throws: an unknown id falls back to the first entry so the scene renders. */
 export function entryFor(catalogId: string): CatalogEntry {

@@ -8,7 +8,8 @@ import { TextReveal } from '@/ui/TextReveal'
 import { Tilt } from '@/ui/Interactive'
 import { Seo } from '@/lib/seo'
 import { cn } from '@/lib/cn'
-import { GUEST_FREE_GENERATIONS, useSession } from '@/store/session'
+import { useSession } from '@/store/session'
+import { CONSUMER_PLANS, usePlan, useRenderUpgrade, useRequireFeature } from '@/features/paywall'
 import { useDateFormat } from '@/features/capture/hooks'
 import { useMoneyIn } from '@/features/capture/money'
 import {
@@ -169,6 +170,9 @@ export function ArrowCta({
     </button>
   )
 }
+
+/** What a new account gets for free (server/plans.js), shown to guests. */
+const FREE_RENDERS = CONSUMER_PLANS.find((p) => p.id === 'free')?.renders.amount ?? 1
 
 const STATUS_TONE: Record<ProjectStatus, string> = {
   draft: 'var(--text-muted)',
@@ -606,7 +610,7 @@ export const APP_CSS = `
 }
 .fsd-new__actions { margin-top: var(--s8); display: flex; align-items: center; gap: var(--s3) var(--s4); flex-wrap: wrap; }
 .fsd-new__hint { margin-top: var(--s4); display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); }
-.fsd-display-em { font-style: italic; color: var(--accent-ink); }
+.fsd-display-em { color: var(--accent-ink); }
 
 /* ---- toolbar ------------------------------------------------------- */
 .fsd-tools { display: grid; gap: var(--s5); }
@@ -1209,31 +1213,41 @@ export function AppNav() {
 
 function CreditsMeter() {
   const { t } = useTranslation()
-  const user = useSession((s) => s.user)
+  // Plan and allowance come from the server (server/plans.js via usage.js):
+  // free is ONE render per account for life, paid plans reset on the 1st.
+  const { isGuest, planId, plan, usage, rendersLeft } = usePlan()
   const credits = useSession((s) => s.credits)
-  const guestUsed = useSession((s) => s.guestGenerationsUsed)
+  const nextUp = useRenderUpgrade()
 
-  const total = user ? credits.total : GUEST_FREE_GENERATIONS
-  const used = user ? credits.used : guestUsed
-  const left = Math.max(0, total - used)
+  const lifetime = (usage?.per ?? plan.renders.per) === 'lifetime'
+  const total = isGuest ? plan.renders.amount : credits.total
+  const left = isGuest ? 0 : rendersLeft
   // Twelve segments is the most that still reads as countable at this size.
   const segments = Math.max(1, Math.min(total, 12))
   const lit = total > 0 ? Math.round((left / total) * segments) : 0
+
+  const note = isGuest
+    ? t('paywall.meter.guestBody')
+    : lifetime
+      ? left > 0
+        ? t('paywall.meter.freeLeft')
+        : t('paywall.meter.freeUsed', { count: nextUp?.renders.amount ?? 0 })
+      : t('paywall.meter.renewMonth')
 
   return (
     <Bezel tone="sunken">
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--s4)' }}>
         <Eyebrow>{t('app.dash.credits.eyebrow')}</Eyebrow>
         <span className="fs-label">
-          {user
-            ? t(user.plan === 'studio' ? 'app.dash.credits.planStudio' : 'app.dash.credits.planFree')
-            : t('app.dash.credits.guest')}
+          {isGuest ? t('paywall.meter.guest') : t(`paywall.plans.${planId}.name`)}
         </span>
       </div>
 
-      <p className="fsd-credits__fig">{t('app.dash.credits.left', { count: left })}</p>
+      <p className="fsd-credits__fig">
+        {isGuest ? t('paywall.renders.lifetime', { count: FREE_RENDERS }) : t('app.dash.credits.left', { count: left })}
+      </p>
       <p style={{ color: 'var(--text-muted)', fontSize: 'var(--step--1)' }}>
-        {t('app.dash.credits.of', { total })}
+        {lifetime ? t('paywall.meter.ofLifetime') : t('paywall.meter.ofMonth', { total })}
       </p>
 
       <div
@@ -1250,18 +1264,16 @@ function CreditsMeter() {
         ))}
       </div>
 
-      <p style={{ marginTop: 'var(--s4)', fontSize: 'var(--step--1)', color: 'var(--text-muted)' }}>
-        {user ? t('app.dash.credits.renew') : t('app.dash.credits.guestBody')}
-      </p>
+      <p style={{ marginTop: 'var(--s4)', fontSize: 'var(--step--1)', color: 'var(--text-muted)' }}>{note}</p>
 
       <div style={{ marginTop: 'var(--s5)' }}>
-        {user ? (
-          <ArrowCta variant="quiet" to="/pricing">
-            {t('app.dash.credits.upgrade')}
-          </ArrowCta>
-        ) : (
+        {isGuest ? (
           <ArrowCta variant="quiet" to="/signup">
             {t('nav.signup')}
+          </ArrowCta>
+        ) : (
+          <ArrowCta variant={lifetime && left === 0 ? 'primary' : 'quiet'} to="/app/upgrade">
+            {t('paywall.meter.plans')}
           </ArrowCta>
         )}
       </div>
@@ -1274,6 +1286,8 @@ function CreditsMeter() {
 export function Dashboard() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  // Whole house is Premium: below it, the CTA opens the upgrade sheet instead.
+  const requireFullHouse = useRequireFeature('fullHouse')
 
   const user = useSession((s) => s.user)
   const projects = useProjects((s) => s.projects)
@@ -1416,6 +1430,9 @@ export function Dashboard() {
                     <ArrowCta to="/app/capture">{t('app.dash.newProject.cta')}</ArrowCta>
                     <ArrowCta variant="quiet" to="/app/room/new">
                       {t('app.dash.newProject.builderCta')}
+                    </ArrowCta>
+                    <ArrowCta variant="quiet" onClick={() => requireFullHouse(() => navigate('/app/house/new'))}>
+                      {t('app.dash.newProject.houseCta')}
                     </ArrowCta>
                   </div>
                   <p className="fsd-new__hint">

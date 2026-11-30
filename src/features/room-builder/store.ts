@@ -36,6 +36,7 @@ import {
   wallPoint,
 } from './geometry'
 import { detectQuality, type QualityTier } from './quality'
+import { DEFAULT_ENVIRONMENT, normaliseEnvironment, presetFor, type SceneEnvironment } from './environment'
 import type {
   Drag,
   Fixture,
@@ -75,7 +76,7 @@ const HEX = /^#[0-9a-f]{6}$/i
  * `surfaces` and no item sizes. They are upgraded on load rather than thrown
  * away: a room somebody spent an evening on must open after an update.
  */
-function upgradeScene(scene: Scene): Scene {
+export function upgradeScene(scene: Scene): Scene {
   const stored = (scene as Partial<Scene>).surfaces
   const base = defaultSurfaces()
   const surfaces: Surfaces = {
@@ -87,16 +88,23 @@ function upgradeScene(scene: Scene): Scene {
     floor: stored?.floor ?? base.floor,
     ceiling: stored && HEX.test(stored.ceiling) ? stored.ceiling : base.ceiling,
   }
+  // Before the environment panel there was only a lighting preset.
+  const environment = normaliseEnvironment(
+    (scene as Partial<Scene>).environment,
+    (scene as Partial<Scene>).lighting ?? 'afternoon'
+  )
   return {
     ...scene,
     surfaces,
+    environment,
+    lighting: presetFor(environment),
     items: scene.items.map((item) =>
       item.size ? { ...item, size: clampSize(item.catalogId, item.size) } : item
     ),
   }
 }
 
-function initialScene(): Scene {
+export function initialScene(): Scene {
   const room = { ...SHAPE_PRESETS.rect }
   return {
     room,
@@ -107,7 +115,8 @@ function initialScene(): Scene {
     ],
     items: [],
     surfaces: defaultSurfaces(),
-    lighting: 'afternoon',
+    lighting: presetFor(DEFAULT_ENVIRONMENT),
+    environment: { ...DEFAULT_ENVIRONMENT },
     budget: DEFAULT_BUDGET,
   }
 }
@@ -127,6 +136,7 @@ function cloneScene(scene: Scene): Scene {
     items: scene.items.map((i) => ({ ...i })),
     surfaces: { ...scene.surfaces, wallOverrides: { ...scene.surfaces.wallOverrides } },
     lighting: scene.lighting,
+    environment: { ...scene.environment },
     budget: scene.budget,
   }
 }
@@ -190,6 +200,11 @@ export interface BuilderState {
   removeSelected: () => void
 
   setLighting: (preset: LightingPreset) => void
+  /** Time, orientation, weather, mood, lamps. `record: false` for a slider drag. */
+  setEnvironment: (patch: Partial<SceneEnvironment>, record?: boolean) => void
+  /** Phones: the camera follows the device's orientation (walk view only). */
+  lookAround: boolean
+  setLookAround: (on: boolean) => void
   setBudget: (budget: number) => void
 
   /** Pushes an undo step without changing anything, so a run of small edits
@@ -280,7 +295,8 @@ export const useBuilder = create<BuilderState>()(
           return scene.fixtures.find((f) => f.id === selection.id) ?? null
         },
 
-        setView: (view) => set({ view }),
+        // Look-around only makes sense standing in the room.
+        setView: (view) => set({ view, lookAround: view === 'walk' ? get().lookAround : false }),
         select: (selection) => set({ selection }),
         setPicker: (picker) => set({ picker }),
         setQuality: (quality) => set({ quality }),
@@ -581,7 +597,21 @@ export const useBuilder = create<BuilderState>()(
           set({ selection: null })
         },
 
-        setLighting: (lighting) => mutate((scene) => ({ ...scene, lighting })),
+        setLighting: (lighting) =>
+          mutate((scene) => {
+            // A preset is a starting point for the environment, keeping the
+            // room's orientation, weather and mood.
+            const base = normaliseEnvironment(undefined, lighting)
+            const environment = { ...scene.environment, hour: base.hour, lamps: base.lamps }
+            return { ...scene, environment, lighting: presetFor(environment) }
+          }),
+        setEnvironment: (patch, record = true) =>
+          mutate((scene) => {
+            const environment = normaliseEnvironment({ ...scene.environment, ...patch })
+            return { ...scene, environment, lighting: presetFor(environment) }
+          }, record),
+        lookAround: false,
+        setLookAround: (lookAround) => set({ lookAround }),
         setBudget: (budget) =>
           mutate((scene) => ({ ...scene, budget: Math.max(0, Math.round(budget)) })),
 

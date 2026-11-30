@@ -36,7 +36,7 @@ const CSS = `
   max-width: 30ch;
 }
 .ab-manifesto__text::first-letter {
-  font-style: italic; color: var(--accent-ink);
+  color: var(--accent-ink);
 }
 
 .ab-values { display: grid; gap: 0; margin-top: var(--s12); border-top: 1px solid var(--border-strong); }

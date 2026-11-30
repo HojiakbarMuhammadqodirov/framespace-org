@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 
 import { DimensionLine } from '@/ui/DimensionLine'
 import { buildWalls, findWall, snap } from '@/features/room-builder/geometry'
 import { findCollisions, useBuilder } from '@/features/room-builder/store'
-import { QUALITY } from '@/features/room-builder/quality'
-import type { LightingPreset, Vec2 } from '@/features/room-builder/types'
+import type { Vec2 } from '@/features/room-builder/types'
 import { CameraRig } from './CameraRig'
+import { DaylightRig, Precipitation, WindowShafts, WindowSky } from './Daylight'
+import { LookAround } from './LookAround'
 import { Fixtures } from './Fixtures'
 import { Furniture } from './Furniture'
 import { RoomShell } from './RoomShell'
 import { GeoCache } from '../furniture/geometry'
 import { disposeFurnitureMats } from '../furniture/materials'
 import { FurnitureGeoContext } from '../furniture/models'
-import { SoftEnvironment, ToneMapping } from '../effects/Studio'
 import {
   KitContext,
   createBuilderFurnitureMats,
@@ -39,162 +39,6 @@ import {
  * changes the picture asks for a frame — every store change, every camera move,
  * and each running transition while it is still running.
  */
-
-/* ------------------------------------------------------------------ light */
-
-interface LightRig {
-  /** Direction the sun comes FROM, in room-relative units. */
-  dir: [number, number, number]
-  color: string
-  intensity: number
-  ambient: number
-  ambientColor: string
-  /** Image-based light strength (the baked Lightformer environment). */
-  env: number
-}
-
-const LIGHT_RIGS: Record<LightingPreset, LightRig> = {
-  // `ambient` drives a hemisphere light, not a flat ambient one: the sky half
-  // lights what faces up, and the ground half — the floor's bounce — is what
-  // lights the ceiling and the undersides. Without that bounce a white ceiling
-  // renders charcoal and every wall goes grey, which is the difference between
-  // "a 3D model" and "a room". Intensities are in three's physical units, where
-  // π is "fully lit", so these are larger than they look.
-  morning: { dir: [-1.1, 0.75, 0.35], color: '#ffe6c2', intensity: 2.3, ambient: 1.55, ambientColor: '#fbf3e6', env: 0.5 },
-  afternoon: { dir: [0.6, 1.5, 0.9], color: '#fff6e6', intensity: 2.7, ambient: 1.85, ambientColor: '#ffffff', env: 0.55 },
-  evening: { dir: [1.25, 0.42, -0.5], color: '#f0a56c', intensity: 1.9, ambient: 0.95, ambientColor: '#e6cdb6', env: 0.28 },
-  lamps: { dir: [0.2, 1.1, 0.4], color: '#cbb9a4', intensity: 0.12, ambient: 0.3, ambientColor: '#8e86a0', env: 0.08 },
-}
-
-function SceneLights() {
-  const preset = useBuilder((s) => s.scene.lighting)
-  const room = useBuilder((s) => s.scene.room)
-  const tier = useBuilder((s) => s.quality)
-  const q = QUALITY[tier]
-
-  const sun = useRef<THREE.DirectionalLight>(null)
-  const ambient = useRef<THREE.HemisphereLight>(null)
-  const invalidate = useThree((state) => state.invalidate)
-  const scene = useThree((state) => state.scene)
-  const current = useRef({
-    env: LIGHT_RIGS.afternoon.env,
-    pos: new THREE.Vector3(),
-    color: new THREE.Color(LIGHT_RIGS.afternoon.color),
-    intensity: LIGHT_RIGS.afternoon.intensity,
-    ambient: LIGHT_RIGS.afternoon.ambient,
-    ambientColor: new THREE.Color(LIGHT_RIGS.afternoon.ambientColor),
-    ready: false,
-  })
-
-  const span = Math.max(room.width, room.depth)
-  const centre = useMemo(
-    () => new THREE.Vector3(room.width / 2, 0, room.depth / 2),
-    [room.width, room.depth]
-  )
-  const target = useMemo(() => {
-    const object = new THREE.Object3D()
-    object.position.copy(centre)
-    return object
-  }, [centre])
-
-  const rig = LIGHT_RIGS[preset]
-  // Resolved once per preset — never a fresh Color per frame.
-  const rigColor = useMemo(() => new THREE.Color(rig.color), [rig])
-  const rigAmbient = useMemo(() => new THREE.Color(rig.ambientColor), [rig])
-  const wanted = useMemo(
-    () =>
-      new THREE.Vector3(
-        centre.x + rig.dir[0] * span,
-        rig.dir[1] * span + room.height,
-        centre.z + rig.dir[2] * span
-      ),
-    [centre, rig, span, room.height]
-  )
-
-  // The light travels to its new position rather than teleporting, so the
-  // shadows visibly swing round the room when the preset changes.
-  useFrame((_, rawDelta) => {
-    // Clamp: on a demand canvas the first frame after idling carries the whole
-    // idle time, which would teleport the sun instead of swinging it round.
-    const delta = Math.min(rawDelta, 1 / 30)
-    const c = current.current
-    const k = Math.min(1, delta * 3.2)
-    if (!c.ready) {
-      c.pos.copy(wanted)
-      c.ready = true
-    } else {
-      c.pos.lerp(wanted, k)
-    }
-    c.color.lerp(rigColor, k)
-    c.ambientColor.lerp(rigAmbient, k)
-    c.intensity += (rig.intensity - c.intensity) * k
-    c.ambient += (rig.ambient - c.ambient) * k
-    c.env += (rig.env - c.env) * k
-    scene.environmentIntensity = c.env
-
-    // Keep asking for frames until the light has arrived.
-    const settling =
-      c.pos.distanceToSquared(wanted) > 1e-6 ||
-      Math.abs(c.intensity - rig.intensity) > 1e-3 ||
-      Math.abs(c.ambient - rig.ambient) > 1e-3 ||
-      Math.abs(c.env - rig.env) > 1e-3 ||
-      !colorsClose(c.color, rigColor) ||
-      !colorsClose(c.ambientColor, rigAmbient)
-    if (settling) invalidate()
-
-    if (sun.current) {
-      sun.current.position.copy(c.pos)
-      sun.current.color.copy(c.color)
-      sun.current.intensity = c.intensity
-    }
-    if (ambient.current) {
-      ambient.current.color.copy(c.ambientColor)
-      // The bounce is the sky light after it has hit a warm floor.
-      ambient.current.groundColor.copy(c.ambientColor).multiply(BOUNCE)
-      ambient.current.intensity = c.ambient
-    }
-  })
-
-  const half = span * 0.9 + 2
-
-  return (
-    <>
-      <hemisphereLight ref={ambient} intensity={LIGHT_RIGS.afternoon.ambient} />
-      <primitive object={target} />
-      <directionalLight
-        ref={sun}
-        target={target}
-        intensity={LIGHT_RIGS.afternoon.intensity}
-        castShadow={q.shadows}
-        shadow-mapSize={[q.shadowMap, q.shadowMap]}
-        shadow-bias={-0.0003}
-        shadow-normalBias={0.025}
-        shadow-radius={3}
-        shadow-camera-near={0.5}
-        shadow-camera-far={span * 4 + 12}
-        shadow-camera-left={-half}
-        shadow-camera-right={half}
-        shadow-camera-top={half}
-        shadow-camera-bottom={-half}
-      />
-      {/* Unshadowed fill so front faces are readable while editing, not muddy. */}
-      {q.detail && (
-        <directionalLight
-          position={[centre.x - span, span * 0.7, centre.z + span]}
-          intensity={0.16}
-          color="#e4d9cb"
-        />
-      )}
-    </>
-  )
-}
-
-/** What a pale timber floor does to the light it throws back up. */
-const BOUNCE = new THREE.Color('#e9dccb')
-
-function colorsClose(a: THREE.Color, b: THREE.Color): boolean {
-  return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 2e-3
-}
 
 /* ------------------------------------------------------------- drag plane */
 
@@ -329,7 +173,20 @@ function Registrar() {
   return null
 }
 
-export function BuilderScene() {
+/**
+ * Preview mode (a plan without the 3D builder): the room can be orbited and
+ * lit, but nothing in it can be picked, dragged or selected.
+ */
+function ReadOnly() {
+  const setEvents = useThree((state) => state.setEvents)
+  useEffect(() => {
+    setEvents({ enabled: false })
+    return () => setEvents({ enabled: true })
+  }, [setEvents])
+  return null
+}
+
+export function BuilderScene({ readOnly = false }: { readOnly?: boolean } = {}) {
   const tier = useBuilder((s) => s.quality)
   const items = useBuilder((s) => s.scene.items)
   const collisions = useMemo(() => findCollisions(items), [items])
@@ -362,16 +219,23 @@ export function BuilderScene() {
   return (
     <KitContext.Provider value={kit}>
       <FurnitureGeoContext.Provider value={fgeo}>
-      <ToneMapping mode="neutral" exposure={1} />
-      <SoftEnvironment mood="daylight" intensity={0.5} resolution={tier === 'low' ? 32 : 64} />
+      {readOnly && <ReadOnly />}
       <CameraRig />
+      <LookAround />
       <Registrar />
-      <SceneLights />
+      <DaylightRig />
       <RoomShell walls={wallList} />
       <Fixtures walls={wallList} />
       <Furniture collisions={collisions} />
+      {tier === 'high' && (
+        <>
+          <WindowSky />
+          <WindowShafts />
+          <Precipitation />
+        </>
+      )}
       <DimensionLabels />
-      <DragPlane />
+      {!readOnly && <DragPlane />}
       </FurnitureGeoContext.Provider>
     </KitContext.Provider>
   )

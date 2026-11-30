@@ -55,8 +55,8 @@ export function TextReveal({
               // the box is padded and pulled back by the same amount.
               paddingBottom: '0.14em',
               marginBottom: '-0.14em',
-              // Italic accents lean past their advance width; give the mask
-              // room so the last letter's overhang is not shaved off.
+              // Some glyphs overhang their advance width; give the mask
+              // room so the last letter's edge is not shaved off.
               paddingInline: '0.06em',
               marginInline: '-0.06em',
             }}

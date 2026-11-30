@@ -195,3 +195,128 @@ export function demoRenders({ brief, style }) {
     failures: [],
   }
 }
+
+// ------------------------------------------------------------- /api/furnish
+// Without GEMINI_API_KEY the furnish flow still answers with the user's own
+// photo: the chosen product shots are laid into it as an SVG composite — sized
+// from their real dimensions and a rough floor perspective, blended with
+// `multiply` so their white studio background drops out, grounded with a soft
+// contact shadow — and the chosen light is laid over the whole frame as a
+// tint. Nothing is rasterised on the server (no image library is installed);
+// the browser draws the SVG. The response is flagged `demo: true`.
+
+/** Pixel size of a JPEG / PNG / WebP / GIF from its header, or null. */
+export function imageSize(buf) {
+  if (!buf || buf.length < 30) return null
+  // PNG
+  if (buf.readUInt32BE(0) === 0x89504e47) return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) }
+  // GIF
+  if (buf.toString('ascii', 0, 3) === 'GIF') return { width: buf.readUInt16LE(6), height: buf.readUInt16LE(8) }
+  // WebP
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = buf.toString('ascii', 12, 16)
+    if (kind === 'VP8 ') return { width: buf.readUInt16LE(26) & 0x3fff, height: buf.readUInt16LE(28) & 0x3fff }
+    if (kind === 'VP8L') {
+      const b = buf.readUInt32LE(21)
+      return { width: (b & 0x3fff) + 1, height: ((b >> 14) & 0x3fff) + 1 }
+    }
+    if (kind === 'VP8X') return { width: buf.readUIntLE(24, 3) + 1, height: buf.readUIntLE(27, 3) + 1 }
+    return null
+  }
+  // JPEG: walk the markers to the first start-of-frame.
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) {
+        i += 1
+        continue
+      }
+      const marker = buf[i + 1]
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+        return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) }
+      }
+      i += 2 + buf.readUInt16BE(i + 2)
+    }
+  }
+  return null
+}
+
+const LIGHT_TINT = {
+  morning: { color: '#cfe0ff', opacity: 0.14, dark: 0 },
+  noon: { color: '#ffffff', opacity: 0, dark: 0 },
+  golden: { color: '#ffb35c', opacity: 0.26, dark: 0.05 },
+  evening: { color: '#3b4a8c', opacity: 0.3, dark: 0.25 },
+  night: { color: '#141b3a', opacity: 0.45, dark: 0.45 },
+}
+const WEATHER_TINT = {
+  clear: { color: '#ffffff', opacity: 0 },
+  overcast: { color: '#9aa3ad', opacity: 0.18 },
+  rain: { color: '#5e6f80', opacity: 0.24 },
+  snow: { color: '#e8f1ff', opacity: 0.2 },
+}
+const MOOD_TINT = { warm: '#ffb070', neutral: '#ffffff', cool: '#9cc4ff' }
+
+const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c])
+
+/**
+ * @param {object} input
+ * @param {{data:string, mediaType:string, width:number, height:number}} input.photo
+ * @param {Array<{data:string, mediaType:string, width:number, height:number, widthCm:number, anchorX:number, anchorY:number, glow?:boolean, hangs?:boolean}>} input.pieces
+ * @param {{timeOfDay:string, weather:string, mood:string}} input.lighting
+ * @param {string} input.label  corner tag, e.g. "Demo preview"
+ * @returns {string} data:image/svg+xml;base64 URL
+ */
+export function demoFurnishComposite({ photo, pieces, lighting, label }) {
+  const W = photo.width || 1280
+  const H = photo.height || 960
+  // Visible floor width (cm) at a given height in the frame: far = wide.
+  const visibleCm = (y) => 440 - Math.max(0, Math.min(1, (y - 0.55) / 0.45)) * 190
+  const parts = []
+  parts.push(`<image href="data:${photo.mediaType};base64,${photo.data}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`)
+
+  const light = LIGHT_TINT[lighting.timeOfDay] || LIGHT_TINT.noon
+  const weather = WEATHER_TINT[lighting.weather] || WEATHER_TINT.clear
+  const mood = MOOD_TINT[lighting.mood] || MOOD_TINT.neutral
+
+  // Far pieces first, so nearer ones overlap them.
+  const sorted = [...pieces].sort((a, b) => a.anchorY - b.anchorY)
+  for (const p of sorted) {
+    const y = Math.max(0.35, Math.min(0.97, p.anchorY))
+    const x = Math.max(0.08, Math.min(0.92, p.anchorX))
+    // Product shots fill ~88% of their frame.
+    const w = Math.max(W * 0.06, Math.min(W * 0.62, ((p.widthCm / visibleCm(y)) * W) / 0.88))
+    const h = w * ((p.height || 1) / (p.width || 1))
+    const left = x * W - w / 2
+    const bottom = p.hangs ? H * 0.42 : y * H + h * 0.05
+    const top = bottom - h
+    if (!p.hangs) {
+      parts.push(
+        `<ellipse cx="${(x * W).toFixed(1)}" cy="${(y * H).toFixed(1)}" rx="${(w * 0.42).toFixed(1)}" ry="${(w * 0.06).toFixed(1)}" fill="url(#fs-shadow)"/>`
+      )
+    }
+    parts.push(
+      `<image href="data:${p.mediaType};base64,${p.data}" x="${left.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet" style="mix-blend-mode:multiply"/>`
+    )
+  }
+
+  const overlay = []
+  if (weather.opacity) overlay.push(`<rect width="${W}" height="${H}" fill="${weather.color}" opacity="${weather.opacity}" style="mix-blend-mode:multiply"/>`)
+  if (light.opacity) overlay.push(`<rect width="${W}" height="${H}" fill="${light.color}" opacity="${light.opacity}" style="mix-blend-mode:${light.dark ? 'multiply' : 'soft-light'}"/>`)
+  if (light.dark) overlay.push(`<rect width="${W}" height="${H}" fill="url(#fs-vignette)" opacity="${light.dark}"/>`)
+  if (lighting.mood !== 'neutral') overlay.push(`<rect width="${W}" height="${H}" fill="${mood}" opacity="0.16" style="mix-blend-mode:soft-light"/>`)
+  if (lighting.timeOfDay === 'evening' || lighting.timeOfDay === 'night') {
+    // Lamps on: warm pools near the furniture.
+    for (const p of sorted.slice(0, 3)) {
+      overlay.push(
+        `<circle cx="${(p.anchorX * W).toFixed(1)}" cy="${(Math.max(0.3, p.anchorY - 0.18) * H).toFixed(1)}" r="${(W * 0.22).toFixed(1)}" fill="url(#fs-glow)" style="mix-blend-mode:screen"/>`
+      )
+    }
+  }
+
+  const tag = label
+    ? `<g transform="translate(${W - 24} ${H - 24})"><rect x="${-(label.length * 9 + 28)}" y="-34" width="${label.length * 9 + 28}" height="34" rx="17" fill="#000" opacity="0.55"/><text x="${-(label.length * 9 + 28) / 2}" y="-12" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="14" letter-spacing="1.5" fill="#fff">${esc(label)}</text></g>`
+    : ''
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><radialGradient id="fs-shadow"><stop offset="0" stop-color="#000" stop-opacity="0.42"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><radialGradient id="fs-vignette" cx="0.5" cy="0.5" r="0.75"><stop offset="0.35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="1"/></radialGradient><radialGradient id="fs-glow"><stop offset="0" stop-color="#ffcf8a" stop-opacity="0.45"/><stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/></radialGradient></defs>${parts.join('')}${overlay.join('')}${tag}</svg>`
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+}

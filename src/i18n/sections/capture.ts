@@ -11,69 +11,18 @@ import type { Bundle } from './index'
 const bundle: Bundle = {
   uz: {
     capture: {
-      brandLine: 'FrameSpace — xonani suratga olish',
       stepOf: '{{step}} / {{total}}',
       ux: {
         openBuilder: "3D quruvchida ochish",
         fromBuilder: "3D quruvchidan",
-        gallery: "Renderlar",
         fallbackNote: "Ayrim rakurslar namunaviy chizma bilan almashtirildi — AI render bu safar chiqmadi.",
         warningsTitle: "Server ayrim qadamlarni chetlab oʻtdi",
-        metaTitle: "Xonani suratga olish — FrameSpace",
-        metaDesc: "Xonangizni suratga oling yoki suratlarni yuklang, uslub va byudjetni tanlang — FrameSpace yangi dizaynni chizib beradi.",
         resultTitle: "{{name}} — natija · FrameSpace",
         resultDesc: "Yangi dizayn: renderlar, mebel roʻyxati, narxlar va 360° koʻrinish.",
-        "desktopTitle": "Xona suratlarini yuklang",
-        "desktopLead": "Kompyuterda eng tez yoʻl — tayyor suratlarni yuklash: har bir devordan bittadan, imkon boʻlsa burchak va deraza ham (4–6 ta surat).",
-        "dropTitle": "Suratlarni shu yerga tashlang",
-        "dropBody": "yoki tanlash uchun bosing · JPG, PNG, WebP · 12 tagacha fayl",
-        "dragActive": "Qoʻyib yuboring — suratlar qoʻshiladi",
-        "browse": "Suratlarni tanlash",
-        "useWebcam": "Buning oʻrniga kompyuter kamerasidan foydalanish",
-        "onPhone": "Telefon yoningizdami? Telefon kompasi bilan suratga olish xonani eng aniq yigʻadi.",
-        "uploadTitle": "Xona suratlarini qoʻshing",
-        "uploadLead": "Har bir katak — xonadagi bitta yoʻnalish. Bir nechta suratni birdan tashlang: ular devorlarni tartib bilan toʻldiradi. Almashtirish uchun katakni bosing.",
-        "slotEmpty": "Surat qoʻshish",
-        "replace": "Almashtirish",
-        "remove": "Oʻchirish",
-        "processing": "Suratlar tayyorlanmoqda…",
-        "heic": "Bu brauzer HEIC suratlarni oʻqiy olmaydi. Ularni JPEG qilib eksport qiling (iPhone: Sozlamalar → Kamera → Formatlar → Eng mos) va qayta urinib koʻring.",
-        "tooMany": "{{count}} ta surat sigʻmadi — barcha kataklar toʻla.",
-        "unreadable": "{{count}} ta faylni rasm sifatida oʻqib boʻlmadi.",
-        "cancel": "Bekor qilish",
-        "cancelled": "Generatsiya bekor qilindi. Suratlaringiz joyida.",
-        "yourRoom": "Sizning xonangiz",
-        "restyling": "{{style}} uslubida qayta bezatilmoqda",
-        "demoNote": "Demo rejim: serverda AI kalitlari yoʻq, shuning uchun namunaviy chizma renderlar qaytadi.",
-        "continue": "Davom etish",
         "open360": "360° koʻrinishni shu yerda ochish"
       },
 
-      permission: {
-        eyebrow: '01 — Ruxsat',
-        title: 'Telefoningiz xonani oʻlchab beradi',
-        lead: "Yaxshi natija uchun ikki narsa kerak: kamera va harakat sensori. Ikkalasi ham faqat shu ekranda ishlaydi.",
-        camera: {
-          title: 'Kamera',
-          body: "Jonli koʻrinish orqali devorlarni suratga olasiz. Surat telefoningizda siqiladi va faqat render uchun yuboriladi.",
-        },
-        motion: {
-          title: 'Kompas va harakat sensori',
-          body: "Har bir kadrning yoʻnalishi yozib olinadi — shunda qaysi devor qayerdaligi aniq boʻladi va xona toʻgʻri yigʻiladi.",
-        },
-        privacy: "Suratlar serverda saqlanmaydi. Yoʻnalish maʼlumoti umuman yuborilmaydi — u shu qurilmada qoladi.",
-        cta: 'Ruxsat berish va boshlash',
-        starting: 'Kamera yoqilmoqda…',
-        skip: 'Kamerasiz davom etish (galereyadan yuklash)',
-      },
-
       room: {
-        eyebrow: '02 — Xona',
-        title: 'Qaysi xonani oʻzgartiramiz?',
-        lead: "Nom loyihani ajratib turadi, tur esa dizaynerga xonadan nima kutilishini aytadi.",
-        nameLabel: 'Xona nomi',
-        namePlaceholder: 'Masalan: Katta mehmonxona',
-        typeLabel: 'Xona turi',
         types: {
           living: 'Mehmonxona',
           bedroom: 'Yotoqxona',
@@ -83,178 +32,164 @@ const bundle: Bundle = {
           kids: 'Bolalar xonasi',
           terrace: 'Terrassa',
         },
-        cta: 'Suratga olishni boshlash',
       },
 
       angles: {
-        front: {
-          label: 'Old devor',
-          hint: "Eshik oldida turib, roʻparangizdagi devorni suratga oling.",
-        },
-        right: { label: "Oʻng devor", hint: "Turgan joyingizdan 90° oʻngga buriling." },
-        back: { label: 'Orqa devor', hint: "Orqaga buriling — oʻzingiz kirgan eshik devori." },
-        left: { label: 'Chap devor', hint: "Old devordan 90° chapga buriling." },
-        corner: {
-          label: 'Keng burchak',
-          hint: "Burchakka tiralib, xonaning imkon qadar koʻp qismini bitta kadrga oling.",
-        },
-        window: {
-          label: "Deraza / yorugʻlik",
-          hint: "Kunduzgi yorugʻlik qayerdan tushishini oling — render yoritilishi shunga moslashadi.",
-        },
-        floor: { label: 'Pol', hint: "Pastga qarating. Mavjud pol qoplamasi koʻrinadi." },
-        ceiling: { label: 'Shift', hint: 'Tepaga qarating. Balka, ventilyatsiya va chiroqlar.' },
-      },
-
-      shoot: {
-        done: 'olindi',
-        preview: 'Kamera koʻrinishi',
-        counter: '{{done}} / {{total}} kadr',
-        review: 'Kadrlar',
-        shutter: 'Suratga olish',
-        fromFile: 'Fayldan',
-        addPhotos: 'Surat qoʻshish',
-        useCamera: 'Kamerani ishlatish',
-        fromGallery: 'Galereyadan tanlash',
-        optional: 'Ixtiyoriy',
-        compass: {
-          align: 'Shu yerda turing',
-          left: 'Chapga buriling',
-          right: "Oʻngga buriling",
-          none: 'Kompassiz',
-        },
-      },
-
-      quality: {
-        blur: {
-          title: 'Kadr biroz xira chiqdi',
-          body: "Telefonni bir soniya qimirlatmay turing va qaytadan bosing. Xira kadrdan model materialni oʻqiy olmaydi.",
-          tag: 'Xira',
-        },
-        dark: {
-          title: 'Juda qorongʻi',
-          body: "Chiroqni yoqing yoki pardani oching. Qorongʻi kadrda rang ham, mato ham koʻrinmaydi.",
-          tag: "Qorongʻi",
-        },
-        duplicate: {
-          title: 'Bu yoʻnalish allaqachon olingan',
-          body: "Kompas boʻyicha bu kadr avvalgisi bilan bir xil tomonga qaragan. Burilib, boshqa devorni oling.",
-          tag: 'Takror',
-        },
-        keep: 'Shundayligicha qoldirish',
-        retake: 'Qayta olish',
-      },
-
-      review: {
-        eyebrow: '03 — Tekshiruv',
-        title: 'Kadrlarni koʻrib chiqing',
-        lead: "Yoqmagan kadrni bosib qayta oling. Toʻrtta devor — majburiy, qolgani natijani yaxshilaydi.",
-        missingTitle: 'Hali yetishmayapti',
-        missingBody: '{{angles}} — bularsiz render boshlanmaydi.',
-        moreTitle: 'Yana {{count}} ta kadr qoʻshsangiz boʻladi',
-        moreBody: "Toʻrtta devor yetadi, lekin olti kadr xonani ancha aniqroq chizadi.",
-        retake: 'Qayta olish',
-        required: 'Majburiy',
-        optional: 'Ixtiyoriy',
-        cta: 'Uslub va byudjetga oʻtish',
-        keepShooting: 'Yana suratga olish',
-      },
-
-      plan: {
-        featuredTitle: 'Tanlangan mebel dizaynga qoʻshiladi',
-        eyebrow: '04 — Uslub va byudjet',
-        title: 'Xona qanday koʻrinishini tanlang',
-        lead: "Byudjet chegarasi dizaynerga qanday mebel tanlashni aytadi. Umumiy summa keyin serverda hisoblanadi.",
-        styleLabel: 'Uslub',
-        budgetLabel: 'Byudjet chegarasi',
-        tiers: {
-          economy: 'Tejamkor',
-          optimal: 'Optimal',
-          premium: 'Premium',
-          custom: 'Qoʻlda',
-          none: 'Chegarasiz',
-        },
-        exactLabel: 'Aniq summa ({{currency}})',
-        exactPlaceholder: '45000000',
-        budgetHint: "Summani oʻzingiz kiritsangiz ham boʻladi. Chegarasiz tanlansa, byudjet umuman yuborilmaydi.",
-        notesLabel: 'Qoʻshimcha izoh',
-        notesPlaceholder: "Masalan: mushukka chidamli mato, televizor devorga osiladi, gilam kerak emas.",
-        demoTitle: 'Namunaviy rejim',
-        demoBody: 'Hozir natija namunaviy rasmlar bilan koʻrsatiladi. Suratlaringiz shu qurilmadan chiqmaydi.',
-        costLine: 'Bu xona 1 ta generatsiya sarflaydi. Qoladi: {{left}}.',
-        noCredits: 'Bepul generatsiyalar tugadi. Davom etish uchun hisob oching yoki tarif tanlang.',
-        budgetTooLow: 'Bu summa xona uchun juda kam. Kattaroq summa kiriting yoki «Chegarasiz»ni tanlang.',
-        currencySuffix: 'soʻm',
-        waitTitle: 'Bu bitta soʻrov, taxminan 30 soniya',
-        waitBody:
-          "Render navbat tizimisiz ishlaydi: soʻrov yuborilgach, sahifani yopsangiz yoki boshqa joyga oʻtsangiz natija yoʻqoladi. Telefonni qoʻlda ushlab turing.",
-        cta: 'Xonani yaratish',
-      },
-
-      generating: {
-        eyebrow: '05 — Yaratilmoqda',
-        title: 'Xona chizilmoqda',
-        typical: 'odatda ~30 soniya',
-        srStage: 'Hozirgi bosqich: {{stage}}',
-        stages: {
-          upload: 'Suratlar yuborilmoqda',
-          read: "Xona oʻlchanmoqda va oʻqilmoqda",
-          design: 'Dizayn brifi yozilmoqda',
-          render: 'Toʻrt rakurs chizilmoqda',
-        },
-        stayTitle: 'Shu sahifada qoling',
-        stayBody:
-          "Bu soʻrov boʻlinmaydi va qayta tiklanmaydi. Sahifani yopsangiz natija yoʻqoladi va suratlarni qaytadan yuborish kerak boʻladi.",
-        slowTitle: 'Odatdagidan uzoqroq ketyapti',
-        slowBody: "Aloqa sekin boʻlishi mumkin. Yana biroz kuting — soʻrov hali ham ochiq.",
+        front: { label: 'Old devor' },
+        right: { label: "Oʻng devor" },
+        back: { label: 'Orqa devor' },
+        left: { label: 'Chap devor' },
+        corner: { label: 'Keng burchak' },
+        window: { label: "Deraza / yorugʻlik" },
+        floor: { label: 'Pol' },
+        ceiling: { label: 'Shift' },
       },
 
       errors: {
-        eyebrow: 'Xatolik',
-        keptTitle: 'Suratlar joyida',
-        keptBody: "Hech narsa yoʻqolmadi — kadrlar shu ekranda turibdi, qaytadan urinsangiz kifoya.",
-        backToShots: 'Kadrlarga qaytish',
-        shotFailed: {
-          title: 'Surat olinmadi',
-          body: 'Kamera kadrni bermadi. Telefonni qimirlatmay turing va yana bir bor bosing.',
-        },
-        timeout: {
-          title: 'Javob juda uzoq kutildi',
-          body: 'Aloqa sekin boʻlishi mumkin. Suratlaringiz joyida — qaytadan urinib koʻring.',
-        },
-        offline: {
-          title: 'Internet yoʻq',
-          body: "Render serverda ishlaydi, shuning uchun aloqa kerak. Wi-Fi yoki mobil internetni yoqing.",
-          shootAnyway: "Aloqa yoʻq, lekin suratga olishni hozir boshlasangiz boʻladi — yuborish keyinroq.",
-        },
-        renderFailed: {
-          title: 'Render tugamadi',
-          body: "Server javob bermadi yoki rasm qaytmadi. Suratlar saqlanib turibdi — qaytadan urinib koʻring.",
-        },
-        quota: {
-          title: 'Limit tugadi',
-          body: "Bepul generatsiyalar hozircha tugadi. Hisobda har oy uchtasi beriladi va ular oyning 1-kunida yangilanadi. Agar hozirgina koʻp soʻrov yuborgan boʻlsangiz, bir necha daqiqa kuting.",
-        },
         storageFull: {
           title: 'Qurilmada joy yoʻq',
           body: "Natija ekranda ochiq, lekin xotiraga sigʻmadi. Eski loyihalarni oʻchiring yoki rasmlarni yuklab oling.",
         },
-        cameraDenied: {
-          title: 'Kameraga ruxsat berilmadi',
-          body: "Brauzer sozlamalaridan shu sayt uchun kamerani yoqing yoki galereyadan surat yuklang.",
-        },
-        cameraMissing: {
-          title: 'Kamera topilmadi',
-          body: "Bu qurilmada orqa kamera koʻrinmadi. Galereyadan surat yuklab ham davom etsa boʻladi.",
-        },
-      },
-      draft: {
-        title: 'Toʻxtagan joyingizdan davom etasizmi?',
-        resume: 'Davom etish',
-        restart: 'Boshidan boshlash',
       },
     },
 
+    furnish: {
+      "brandLine": "FrameSpace — bitta surat, haqiqiy mebel",
+      "meta": {
+        "title": "Xonangizni jihozlang — FrameSpace",
+        "description": "Xonangizning bitta suratini yuklang: FrameSpace katalogdan sigʻadigan haqiqiy mebelni tanlab, aynan oʻsha suratga joylashtiradi."
+      },
+      "rail": {
+        "photo": "Surat",
+        "settings": "Uslub va yorugʻlik",
+        "generating": "Natija"
+      },
+      "photo": {
+        "eyebrow": "01 — Surat",
+        "title": "Xonangizning bitta surati",
+        "lead": "Bitta yaxshi surat yetarli. FrameSpace xonani oʻqiydi, katalogdan sigʻadigan mebelni tanlaydi va uni aynan shu suratga joylashtiradi.",
+        "previewAlt": "Siz yuklagan xona surati",
+        "dropTitle": "Suratni shu yerga tashlang",
+        "dropBody": "Yoki suratga oling, yoki galereyadan tanlang · JPG, PNG, WebP",
+        "continue": "Davom etish",
+        "replace": "Boshqa surat",
+        "reading": "Surat tayyorlanmoqda…",
+        "camera": "Suratga olish",
+        "upload": "Galereyadan yuklash",
+        "tipsTitle": "Yaxshi natija uchun",
+        "tips": {
+          "corner": "Xona burchagida turib, qarama-qarshi tomonga qarab oling.",
+          "landscape": "Telefonni yotiq ushlang — kadrga koʻproq devor sigʻadi.",
+          "floor": "Pol koʻrinib tursin: mebel shu yerga qoʻyiladi.",
+          "light": "Kunduzgi yorugʻlikda, chiroqlarni yoqmasdan oling."
+        }
+      },
+      "settings": {
+        "eyebrow": "02 — Uslub va yorugʻlik",
+        "title": "Qanday xona boʻlsin?",
+        "lead": "Uslub va byudjetni tanlang, keyin yorugʻlikni sozlang: kun vaqti, derazadagi ob-havo va yorugʻlik kayfiyati.",
+        "changePhoto": "Suratni almashtirish",
+        "style": "Uslub",
+        "budget": "Byudjet (ixtiyoriy)",
+        "upTo": "{{amount}} gacha",
+        "noLimit": "Cheklovsiz",
+        "customBudget": "Oʻz summangiz",
+        "notes": "Istaklaringiz (ixtiyoriy)",
+        "notesPlaceholder": "Masalan: oʻqish burchagi kerak, divan deraza tomonga qarasin",
+        "featured": "Siz tanlagan buyum ham qoʻyiladi",
+        "cta": "Xonamni jihozlash",
+        "ctaGuest": "Bepul renderni olish uchun bepul hisob oching",
+        "guestNote": "Hisob ochish bir daqiqa oladi. Birinchi render bepul.",
+        "freeLeft": "Bepul renderlar: {{count}}",
+        "monthLeft": "Bu oy qolgan renderlar: {{count}}"
+      },
+      "light": {
+        "title": "Yorugʻlik",
+        "lead": "Natija aynan shu yorugʻlikda chiziladi.",
+        "time": "Kun vaqti",
+        "weather": "Derazadagi ob-havo",
+        "mood": "Yorugʻlik kayfiyati",
+        "times": {
+          "morning": "Tong",
+          "noon": "Peshin",
+          "golden": "Oltin soat",
+          "evening": "Kechqurun",
+          "night": "Tun"
+        },
+        "weathers": {
+          "clear": "Ochiq",
+          "overcast": "Bulutli",
+          "rain": "Yomgʻir",
+          "snow": "Qor"
+        },
+        "moods": {
+          "warm": "Iliq",
+          "neutral": "Neytral",
+          "cool": "Salqin"
+        }
+      },
+      "generating": {
+        "eyebrow": "03 — Natija",
+        "title": "Xonangiz jihozlanmoqda",
+        "lead": "Odatda 30–60 soniya. Sahifani yopmang.",
+        "phases": {
+          "read": "Xona oʻqilmoqda: devorlar, derazalar, boʻsh joy",
+          "choose": "Katalogdan sigʻadigan mebel tanlanmoqda",
+          "place": "Mebel suratga joylashtirilmoqda",
+          "light": "Yorugʻlik va soyalar moslanmoqda"
+        },
+        "elapsed": "{{s}} soniya",
+        "cancel": "Bekor qilish"
+      },
+      "failed": {
+        "eyebrow": "Xatolik",
+        "failed": "Bu safar natija chiqmadi",
+        "offline": "Internet aloqasi yoʻq",
+        "timeout": "Server juda uzoq javob berdi",
+        "retry": "Qayta urinish",
+        "back": "Sozlamalarga qaytish"
+      },
+      "errors": {
+        "failed": "Natija chiqmadi. Qayta urinib koʻring.",
+        "photo": "Bu faylni ochib boʻlmadi. JPG, PNG yoki WebP surat tanlang."
+      },
+      "result": {
+        "eyebrow": "Jihozlangan xona",
+        "pieces": "Buyumlar: {{count}}",
+        "demo": "Namunaviy koʻrinish",
+        "afterAlt": "{{style}} uslubida jihozlangan xona",
+        "versions": "Yorugʻlik variantlari",
+        "total": "Jami",
+        "totalSub": "Buyumlar: {{count}} · Doʻkonlar: {{stores}}",
+        "withinBudget": "{{amount}} byudjetga sigʻdi",
+        "overBudget": "{{amount}} byudjetdan oshdi",
+        "orderAll": "Hammasiga buyurtma berish",
+        "orderedAll": "Buyurtma berildi",
+        "ordering": "Yuborilmoqda…",
+        "ordered": "Buyurtma berildi",
+        "order": "Buyurtma",
+        "orderPlaced": "Buyurtmangiz qabul qilindi",
+        "orderPlacedBody": "Raqami: {{id}}. Doʻkon siz bilan bogʻlanadi.",
+        "orderFailed": "Buyurtma yuborilmadi",
+        "see3d": "3D va VR da koʻrish",
+        "builder": "3D quruvchida tahrirlash",
+        "download": "Rasmni yuklab olish",
+        "another": "Boshqa xona",
+        "productsEyebrow": "Katalogdan",
+        "productsTitle": "Suratga qoʻyilgan buyumlar",
+        "toOrder": "buyurtma asosida",
+        "relightEyebrow": "Pro",
+        "relightTitle": "Yorugʻlikni oʻzgartirish",
+        "relightLead": "Xuddi shu xona va mebel — boshqa kun vaqtida, boshqa ob-havoda yoki boshqa yorugʻlik kayfiyatida.",
+        "relight": "Qayta yoritish",
+        "relightLocked": "Qayta yoritish — Pro",
+        "relighting": "Qayta yoritilmoqda…",
+        "relightNote": "Har bir qayta yoritish bitta render hisoblanadi.",
+        "relightFailed": "Qayta yoritib boʻlmadi",
+        "relightExpired": "Asl surat endi saqlanmagan. Yangi render uchun suratni qayta yuklang.",
+        "roomRead": "Xonadan oʻqilganlar"
+      }
+    },
     result: {
       eyebrow: 'Natija',
       storageFull: 'Qurilmada joy qolmadi — loyiha saqlanmadi. Rasmlarni yuklab oling yoki eski loyihalarni oʻchiring.',
@@ -362,70 +297,18 @@ const bundle: Bundle = {
 
   ru: {
     capture: {
-      brandLine: 'FrameSpace — съёмка комнаты',
       stepOf: '{{step}} / {{total}}',
       ux: {
         openBuilder: "Открыть в 3D-конструкторе",
         fromBuilder: "Из 3D-конструктора",
-        gallery: "Рендеры",
         fallbackNote: "Некоторые ракурсы заменены иллюстрацией — ИИ-рендер в этот раз не получился.",
         warningsTitle: "Сервер обошёл некоторые шаги",
-        metaTitle: "Съёмка комнаты — FrameSpace",
-        metaDesc: "Снимите комнату или загрузите фото, выберите стиль и бюджет — FrameSpace нарисует новый дизайн.",
         resultTitle: "{{name}} — результат · FrameSpace",
         resultDesc: "Новый дизайн: рендеры, список мебели, цены и обзор 360°.",
-        "desktopTitle": "Загрузите фото комнаты",
-        "desktopLead": "На компьютере быстрее всего загрузить готовые фото: по одному на каждую стену, по возможности угол и окно (4–6 снимков).",
-        "dropTitle": "Перетащите фото сюда",
-        "dropBody": "или нажмите, чтобы выбрать · JPG, PNG, WebP · до 12 файлов",
-        "dragActive": "Отпустите — фото добавятся",
-        "browse": "Выбрать фото",
-        "useWebcam": "Использовать камеру компьютера",
-        "onPhone": "Телефон рядом? Съёмка с компасом телефона собирает комнату точнее всего.",
-        "uploadTitle": "Добавьте фото комнаты",
-        "uploadLead": "Каждая ячейка — одно направление в комнате. Перетащите несколько фото сразу — они заполнят стены по порядку. Нажмите на ячейку, чтобы заменить.",
-        "slotEmpty": "Добавить фото",
-        "replace": "Заменить",
-        "remove": "Удалить",
-        "processing": "Готовим фото…",
-        "heic": "Этот браузер не читает HEIC. Экспортируйте фото в JPEG (iPhone: Настройки → Камера → Форматы → Наиболее совместимый) и попробуйте снова.",
-        "tooMany": "Не поместилось фото: {{count}} — все ячейки заполнены.",
-        "unreadable": "Не удалось прочитать как изображение файлов: {{count}}.",
-        "cancel": "Отменить",
-        "cancelled": "Генерация отменена. Ваши фото на месте.",
-        "yourRoom": "Ваша комната",
-        "restyling": "Переоформляем в стиле {{style}}",
-        "demoNote": "Демо-режим: на сервере нет ключей ИИ, поэтому вернутся иллюстрации-примеры.",
-        "continue": "Продолжить",
         "open360": "Открыть обзор 360° здесь"
       },
 
-      permission: {
-        eyebrow: '01 — Доступ',
-        title: 'Телефон сам обмерит комнату',
-        lead: 'Нужны две вещи: камера и датчик движения. Оба работают только на этом экране.',
-        camera: {
-          title: 'Камера',
-          body: 'Снимаете стены через живой видоискатель. Снимок сжимается на телефоне и уходит только на рендер.',
-        },
-        motion: {
-          title: 'Компас и датчик движения',
-          body: 'С каждым кадром записывается направление — так становится понятно, где какая стена, и комната собирается правильно.',
-        },
-        privacy:
-          'Снимки не хранятся на сервере. Данные о направлении вообще не отправляются — они остаются на устройстве.',
-        cta: 'Разрешить и начать',
-        starting: 'Включаем камеру…',
-        skip: 'Продолжить без камеры (загрузить из галереи)',
-      },
-
       room: {
-        eyebrow: '02 — Комната',
-        title: 'Какую комнату меняем?',
-        lead: 'Название отличает проект, тип подсказывает дизайнеру, чего от комнаты ждут.',
-        nameLabel: 'Название комнаты',
-        namePlaceholder: 'Например: Большая гостиная',
-        typeLabel: 'Тип комнаты',
         types: {
           living: 'Гостиная',
           bedroom: 'Спальня',
@@ -435,176 +318,164 @@ const bundle: Bundle = {
           kids: 'Детская',
           terrace: 'Терраса',
         },
-        cta: 'Начать съёмку',
       },
 
       angles: {
-        front: { label: 'Передняя стена', hint: 'Встаньте в дверях и снимите стену напротив.' },
-        right: { label: 'Правая стена', hint: 'Повернитесь на 90° вправо от того же места.' },
-        back: { label: 'Задняя стена', hint: 'Развернитесь — стена с дверью, через которую вы вошли.' },
-        left: { label: 'Левая стена', hint: 'Повернитесь на 90° влево от передней стены.' },
-        corner: {
-          label: 'Широкий угол',
-          hint: 'Встаньте в угол и захватите как можно больше комнаты одним кадром.',
-        },
-        window: {
-          label: 'Окно / свет',
-          hint: 'Откуда падает дневной свет — по этому кадру выставляется освещение в рендере.',
-        },
-        floor: { label: 'Пол', hint: 'Направьте вниз. Видно покрытие пола и его состояние.' },
-        ceiling: { label: 'Потолок', hint: 'Направьте вверх. Балки, вентиляция, светильники.' },
-      },
-
-      shoot: {
-        done: 'снято',
-        preview: 'Изображение с камеры',
-        counter: '{{done}} / {{total}} кадров',
-        review: 'Кадры',
-        shutter: 'Снять',
-        fromFile: 'Из файла',
-        addPhotos: 'Добавить фото',
-        useCamera: 'Снять камерой',
-        fromGallery: 'Выбрать из галереи',
-        optional: 'Необязательно',
-        compass: {
-          align: 'Стойте здесь',
-          left: 'Поверните влево',
-          right: 'Поверните вправо',
-          none: 'Без компаса',
-        },
-      },
-
-      quality: {
-        blur: {
-          title: 'Кадр смазан',
-          body: 'Задержите телефон на секунду и снимите ещё раз. По смазанному кадру модель не прочитает материалы.',
-          tag: 'Смазано',
-        },
-        dark: {
-          title: 'Слишком темно',
-          body: 'Включите свет или откройте штору. В темноте не видно ни цвета, ни ткани.',
-          tag: 'Темно',
-        },
-        duplicate: {
-          title: 'Это направление уже снято',
-          body: 'По компасу кадр смотрит туда же, куда предыдущий. Повернитесь и снимите другую стену.',
-          tag: 'Повтор',
-        },
-        keep: 'Оставить как есть',
-        retake: 'Переснять',
-      },
-
-      review: {
-        eyebrow: '03 — Проверка',
-        title: 'Посмотрите кадры',
-        lead: 'Неудачный кадр можно переснять одним нажатием. Четыре стены обязательны, остальное улучшает результат.',
-        missingTitle: 'Ещё не хватает',
-        missingBody: '{{angles}} — без них рендер не запустится.',
-        moreTitle: 'Можно добавить ещё {{count}}',
-        moreBody: 'Четырёх стен достаточно, но с шестью кадрами комната получается точнее.',
-        retake: 'Переснять',
-        required: 'Обязательно',
-        optional: 'По желанию',
-        cta: 'К стилю и бюджету',
-        keepShooting: 'Снять ещё',
-      },
-
-      plan: {
-        featuredTitle: 'Выбранная мебель будет добавлена в дизайн',
-        eyebrow: '04 — Стиль и бюджет',
-        title: 'Выберите, как комната будет выглядеть',
-        lead: 'Лимит бюджета подсказывает, какую мебель подбирать. Итог считает сервер.',
-        styleLabel: 'Стиль',
-        budgetLabel: 'Лимит бюджета',
-        tiers: {
-          economy: 'Эконом',
-          optimal: 'Оптимум',
-          premium: 'Премиум',
-          custom: 'Вручную',
-          none: 'Без лимита',
-        },
-        exactLabel: 'Точная сумма ({{currency}})',
-        exactPlaceholder: '45000000',
-        budgetHint:
-          'Сумму можно ввести вручную. Если выбрать «без лимита», бюджет вообще не отправляется.',
-        notesLabel: 'Дополнительно',
-        notesPlaceholder: 'Например: ткань, устойчивая к когтям кота; телевизор на стене; ковёр не нужен.',
-        demoTitle: 'Демо-режим',
-        demoBody: 'Сейчас результат показывается на примерах изображений. Ваши фото не покидают это устройство.',
-        costLine: 'Эта комната потратит 1 генерацию. Останется: {{left}}.',
-        noCredits: 'Бесплатные генерации закончились. Чтобы продолжить, создайте аккаунт или выберите тариф.',
-        budgetTooLow: 'Для комнаты эта сумма слишком мала. Введите больше или выберите «Без лимита».',
-        currencySuffix: 'сум',
-        waitTitle: 'Это один запрос, около 30 секунд',
-        waitBody:
-          'Очереди задач нет: если закрыть страницу или уйти, результат потеряется. Держите телефон в руках.',
-        cta: 'Создать комнату',
-      },
-
-      generating: {
-        eyebrow: '05 — Генерация',
-        title: 'Комнату рисуют',
-        typical: 'обычно ~30 секунд',
-        srStage: 'Текущий этап: {{stage}}',
-        stages: {
-          upload: 'Снимки отправляются',
-          read: 'Комнату измеряют и читают',
-          design: 'Пишется дизайн-бриф',
-          render: 'Рисуются четыре ракурса',
-        },
-        stayTitle: 'Останьтесь на этой странице',
-        stayBody:
-          'Запрос не делится на части и не возобновляется. Закроете страницу — результат пропадёт, снимки придётся отправлять заново.',
-        slowTitle: 'Дольше обычного',
-        slowBody: 'Возможно, связь медленная. Подождите ещё — запрос всё ещё открыт.',
+        front: { label: 'Передняя стена' },
+        right: { label: 'Правая стена' },
+        back: { label: 'Задняя стена' },
+        left: { label: 'Левая стена' },
+        corner: { label: 'Широкий угол' },
+        window: { label: 'Окно / свет' },
+        floor: { label: 'Пол' },
+        ceiling: { label: 'Потолок' },
       },
 
       errors: {
-        eyebrow: 'Ошибка',
-        keptTitle: 'Снимки на месте',
-        keptBody: 'Ничего не потеряно — кадры остались на этом экране, достаточно повторить попытку.',
-        backToShots: 'Вернуться к кадрам',
-        shotFailed: {
-          title: 'Снимок не получился',
-          body: 'Камера не отдала кадр. Держите телефон неподвижно и нажмите ещё раз.',
-        },
-        timeout: {
-          title: 'Ответ слишком долго не приходил',
-          body: 'Возможно, медленная связь. Ваши фото на месте — попробуйте ещё раз.',
-        },
-        offline: {
-          title: 'Нет интернета',
-          body: 'Рендер работает на сервере, нужна связь. Включите Wi-Fi или мобильный интернет.',
-          shootAnyway: 'Связи нет, но снимать можно уже сейчас — отправим позже.',
-        },
-        renderFailed: {
-          title: 'Рендер не завершился',
-          body: 'Сервер не ответил или не вернул изображения. Снимки сохранены — попробуйте ещё раз.',
-        },
-        quota: {
-          title: 'Лимит исчерпан',
-          body: 'Бесплатные генерации пока закончились. В аккаунте их три в месяц, и они обновляются 1-го числа. Если вы только что отправили много запросов, подождите несколько минут.',
-        },
         storageFull: {
           title: 'На устройстве нет места',
           body: 'Результат открыт на экране, но в память не поместился. Удалите старые проекты или скачайте изображения.',
         },
-        cameraDenied: {
-          title: 'Доступ к камере запрещён',
-          body: 'Разрешите камеру для этого сайта в настройках браузера или загрузите фото из галереи.',
-        },
-        cameraMissing: {
-          title: 'Камера не найдена',
-          body: 'На этом устройстве не видно задней камеры. Можно продолжить, загрузив фото из галереи.',
-        },
-      },
-      draft: {
-        title: 'Продолжить с того места, где остановились?',
-        resume: 'Продолжить',
-        restart: 'Начать заново',
       },
     },
 
+    furnish: {
+      "brandLine": "FrameSpace — одно фото, настоящая мебель",
+      "meta": {
+        "title": "Обставьте комнату — FrameSpace",
+        "description": "Загрузите одно фото комнаты: FrameSpace подберёт из каталога настоящую мебель, которая поместится, и поставит её прямо в ваше фото."
+      },
+      "rail": {
+        "photo": "Фото",
+        "settings": "Стиль и свет",
+        "generating": "Результат"
+      },
+      "photo": {
+        "eyebrow": "01 — Фото",
+        "title": "Одно фото вашей комнаты",
+        "lead": "Достаточно одного хорошего кадра. FrameSpace изучит комнату, подберёт мебель из каталога по размеру и поставит её прямо в это фото.",
+        "previewAlt": "Загруженное фото комнаты",
+        "dropTitle": "Перетащите фото сюда",
+        "dropBody": "Или сделайте снимок, или выберите из галереи · JPG, PNG, WebP",
+        "continue": "Продолжить",
+        "replace": "Другое фото",
+        "reading": "Готовим фото…",
+        "camera": "Сделать фото",
+        "upload": "Загрузить из галереи",
+        "tipsTitle": "Для лучшего результата",
+        "tips": {
+          "corner": "Встаньте в углу и снимайте в сторону противоположной стены.",
+          "landscape": "Держите телефон горизонтально — в кадр войдёт больше стен.",
+          "floor": "Пусть будет виден пол: мебель встанет именно туда.",
+          "light": "Снимайте при дневном свете, без включённых ламп."
+        }
+      },
+      "settings": {
+        "eyebrow": "02 — Стиль и свет",
+        "title": "Какой будет комната?",
+        "lead": "Выберите стиль и бюджет, затем настройте свет: время суток, погоду за окном и настроение света.",
+        "changePhoto": "Сменить фото",
+        "style": "Стиль",
+        "budget": "Бюджет (необязательно)",
+        "upTo": "до {{amount}}",
+        "noLimit": "Без ограничений",
+        "customBudget": "Своя сумма",
+        "notes": "Пожелания (необязательно)",
+        "notesPlaceholder": "Например: нужен уголок для чтения, диван лицом к окну",
+        "featured": "Выбранный вами предмет тоже будет поставлен",
+        "cta": "Обставить мою комнату",
+        "ctaGuest": "Создайте бесплатный аккаунт, чтобы получить бесплатный рендер",
+        "guestNote": "Регистрация занимает минуту. Первый рендер — бесплатно.",
+        "freeLeft": "Бесплатных рендеров: {{count}}",
+        "monthLeft": "Осталось рендеров в этом месяце: {{count}}"
+      },
+      "light": {
+        "title": "Свет",
+        "lead": "Результат будет нарисован именно при таком свете.",
+        "time": "Время суток",
+        "weather": "Погода за окном",
+        "mood": "Настроение света",
+        "times": {
+          "morning": "Утро",
+          "noon": "Полдень",
+          "golden": "Золотой час",
+          "evening": "Вечер",
+          "night": "Ночь"
+        },
+        "weathers": {
+          "clear": "Ясно",
+          "overcast": "Пасмурно",
+          "rain": "Дождь",
+          "snow": "Снег"
+        },
+        "moods": {
+          "warm": "Тёплый",
+          "neutral": "Нейтральный",
+          "cool": "Холодный"
+        }
+      },
+      "generating": {
+        "eyebrow": "03 — Результат",
+        "title": "Обставляем вашу комнату",
+        "lead": "Обычно 30–60 секунд. Не закрывайте страницу.",
+        "phases": {
+          "read": "Изучаем комнату: стены, окна, свободное место",
+          "choose": "Подбираем мебель из каталога по размеру",
+          "place": "Ставим мебель в фото",
+          "light": "Подстраиваем свет и тени"
+        },
+        "elapsed": "{{s}} с",
+        "cancel": "Отменить"
+      },
+      "failed": {
+        "eyebrow": "Ошибка",
+        "failed": "В этот раз результат не получился",
+        "offline": "Нет подключения к интернету",
+        "timeout": "Сервер слишком долго отвечал",
+        "retry": "Попробовать снова",
+        "back": "Вернуться к настройкам"
+      },
+      "errors": {
+        "failed": "Результат не получился. Попробуйте ещё раз.",
+        "photo": "Не удалось открыть файл. Выберите фото JPG, PNG или WebP."
+      },
+      "result": {
+        "eyebrow": "Обставленная комната",
+        "pieces": "Предметов: {{count}}",
+        "demo": "Демо-превью",
+        "afterAlt": "Комната, обставленная в стиле «{{style}}»",
+        "versions": "Варианты света",
+        "total": "Итого",
+        "totalSub": "Предметов: {{count}} · Магазинов: {{stores}}",
+        "withinBudget": "в рамках бюджета {{amount}}",
+        "overBudget": "больше бюджета {{amount}}",
+        "orderAll": "Заказать всё",
+        "orderedAll": "Заказ оформлен",
+        "ordering": "Отправляем…",
+        "ordered": "Заказано",
+        "order": "Заказать",
+        "orderPlaced": "Заказ принят",
+        "orderPlacedBody": "Номер: {{id}}. Магазин свяжется с вами.",
+        "orderFailed": "Заказ не отправлен",
+        "see3d": "Смотреть в 3D и VR",
+        "builder": "Редактировать в 3D-конструкторе",
+        "download": "Скачать изображение",
+        "another": "Другая комната",
+        "productsEyebrow": "Из каталога",
+        "productsTitle": "Что поставлено в фото",
+        "toOrder": "под заказ",
+        "relightEyebrow": "Pro",
+        "relightTitle": "Изменить свет",
+        "relightLead": "Та же комната и та же мебель — в другое время суток, в другую погоду или при другом свете.",
+        "relight": "Пересветить",
+        "relightLocked": "Пересветить — Pro",
+        "relighting": "Пересвечиваем…",
+        "relightNote": "Каждое пересвечивание считается одним рендером.",
+        "relightFailed": "Не удалось пересветить",
+        "relightExpired": "Исходное фото больше не хранится. Загрузите фото заново для нового рендера.",
+        "roomRead": "Что мы увидели в комнате"
+      }
+    },
     result: {
       eyebrow: 'Результат',
       storageFull: 'На устройстве нет места — проект не сохранён. Скачайте изображения или удалите старые проекты.',
@@ -700,70 +571,18 @@ const bundle: Bundle = {
 
   en: {
     capture: {
-      brandLine: 'FrameSpace — room capture',
       stepOf: '{{step}} / {{total}}',
       ux: {
         openBuilder: "Open in 3D builder",
         fromBuilder: "From the 3D builder",
-        gallery: "Renders",
         fallbackNote: "Some angles are illustrated stand-ins — the AI render did not come through this time.",
         warningsTitle: "The server worked around a few steps",
-        metaTitle: "Capture your room — FrameSpace",
-        metaDesc: "Shoot your room or upload photos, pick a style and budget — FrameSpace draws the new design.",
         resultTitle: "{{name}} — result · FrameSpace",
         resultDesc: "Your new design: renders, furniture list, costs and a 360° view.",
-        "desktopTitle": "Upload photos of your room",
-        "desktopLead": "On a computer the fastest route is photos you already have: one of each wall, plus a corner and the window if you can (4–6 shots).",
-        "dropTitle": "Drop photos here",
-        "dropBody": "or click to choose · JPG, PNG, WebP · up to 12 files",
-        "dragActive": "Release to add the photos",
-        "browse": "Choose photos",
-        "useWebcam": "Use this computer's camera instead",
-        "onPhone": "Phone nearby? Shooting with the phone's compass builds the most accurate room.",
-        "uploadTitle": "Add your room photos",
-        "uploadLead": "Each slot is one direction in the room. Drop several photos at once — they fill the walls in order. Click a slot to replace it.",
-        "slotEmpty": "Add photo",
-        "replace": "Replace",
-        "remove": "Remove",
-        "processing": "Preparing photos…",
-        "heic": "This browser can't read HEIC photos. Export them as JPEG (iPhone: Settings → Camera → Formats → Most Compatible) and try again.",
-        "tooMany": "{{count}} photo(s) didn't fit — every slot is full.",
-        "unreadable": "{{count}} file(s) couldn't be read as images.",
-        "cancel": "Cancel",
-        "cancelled": "Generation cancelled. Your photos are still here.",
-        "yourRoom": "Your room",
-        "restyling": "Restyling in {{style}}",
-        "demoNote": "Demo mode: the server has no AI keys, so you'll get illustrated sample renders.",
-        "continue": "Continue",
         "open360": "Open the 360° view here"
       },
 
-      permission: {
-        eyebrow: '01 — Access',
-        title: 'Your phone measures the room',
-        lead: 'Two things make this work: the camera and the motion sensor. Both are used on this screen only.',
-        camera: {
-          title: 'Camera',
-          body: 'You shoot the walls through a live viewfinder. Each frame is compressed on the phone and sent only to be rendered.',
-        },
-        motion: {
-          title: 'Compass and motion sensor',
-          body: 'Every frame records which way you were facing, so the room is assembled with the walls in the right places.',
-        },
-        privacy:
-          'Photos are not stored on the server. The heading data is never sent at all — it stays on this device.',
-        cta: 'Allow and start',
-        starting: 'Starting the camera…',
-        skip: 'Continue without the camera (pick from gallery)',
-      },
-
       room: {
-        eyebrow: '02 — Room',
-        title: 'Which room are we redoing?',
-        lead: 'The name keeps projects apart; the type tells the designer what the room is for.',
-        nameLabel: 'Room name',
-        namePlaceholder: 'e.g. Main living room',
-        typeLabel: 'Room type',
         types: {
           living: 'Living room',
           bedroom: 'Bedroom',
@@ -773,176 +592,164 @@ const bundle: Bundle = {
           kids: 'Kids room',
           terrace: 'Terrace',
         },
-        cta: 'Start shooting',
       },
 
       angles: {
-        front: { label: 'Front wall', hint: 'Stand in the doorway and shoot the wall straight ahead.' },
-        right: { label: 'Right wall', hint: 'Turn 90° right from where you just stood.' },
-        back: { label: 'Back wall', hint: 'Turn around — the wall with the door you came through.' },
-        left: { label: 'Left wall', hint: 'Turn 90° left from the front wall.' },
-        corner: {
-          label: 'Wide corner',
-          hint: 'Back into a corner and get as much of the room in one frame as you can.',
-        },
-        window: {
-          label: 'Window / light',
-          hint: 'Where the daylight comes from. It sets how the render is lit.',
-        },
-        floor: { label: 'Floor', hint: 'Point down. Shows the existing flooring and its condition.' },
-        ceiling: { label: 'Ceiling', hint: 'Point up. Beams, vents and existing light fittings.' },
-      },
-
-      shoot: {
-        done: 'taken',
-        preview: 'Camera preview',
-        counter: '{{done}} / {{total}} frames',
-        review: 'Frames',
-        shutter: 'Take photo',
-        fromFile: 'From file',
-        addPhotos: 'Add photos',
-        useCamera: 'Use the camera',
-        fromGallery: 'Choose from gallery',
-        optional: 'Optional',
-        compass: {
-          align: 'Hold it here',
-          left: 'Turn left',
-          right: 'Turn right',
-          none: 'No compass',
-        },
-      },
-
-      quality: {
-        blur: {
-          title: 'That frame came out soft',
-          body: 'Hold still for a second and shoot again — the model cannot read materials off a blurred frame.',
-          tag: 'Blurred',
-        },
-        dark: {
-          title: 'Too dark',
-          body: 'Turn a light on or open a curtain. In the dark neither colour nor fabric survives.',
-          tag: 'Dark',
-        },
-        duplicate: {
-          title: 'That direction is already covered',
-          body: 'By the compass this frame faces the same way as an earlier one. Turn and take a different wall.',
-          tag: 'Repeat',
-        },
-        keep: 'Keep it anyway',
-        retake: 'Retake',
-      },
-
-      review: {
-        eyebrow: '03 — Review',
-        title: 'Look over your frames',
-        lead: 'Tap any frame to shoot it again. Four walls are required; the rest make the result better.',
-        missingTitle: 'Still missing',
-        missingBody: '{{angles}} — the render will not start without these.',
-        moreTitle: 'Room for {{count}} more',
-        moreBody: 'Four walls is enough, but six frames describe the room considerably better.',
-        retake: 'Retake',
-        required: 'Required',
-        optional: 'Optional',
-        cta: 'On to style and budget',
-        keepShooting: 'Shoot more',
-      },
-
-      plan: {
-        featuredTitle: 'The chosen piece will be added to the design',
-        eyebrow: '04 — Style and budget',
-        title: 'Choose how the room should look',
-        lead: 'The budget limit tells the designer what to specify. The total is worked out on the server.',
-        styleLabel: 'Style',
-        budgetLabel: 'Budget limit',
-        tiers: {
-          economy: 'Economy',
-          optimal: 'Optimal',
-          premium: 'Premium',
-          custom: 'Custom',
-          none: 'No limit',
-        },
-        exactLabel: 'Exact amount ({{currency}})',
-        exactPlaceholder: '45000000',
-        budgetHint:
-          'You can type the amount yourself. Choose "no limit" and no budget is sent at all.',
-        notesLabel: 'Anything else',
-        notesPlaceholder: 'e.g. cat-proof fabric, TV goes on the wall, no rug please.',
-        demoTitle: 'Demo mode',
-        demoBody: 'Right now the result is shown with sample images. Your photos stay on this device.',
-        costLine: 'This room uses 1 generation. Left after this: {{left}}.',
-        noCredits: 'Your free generations are used up. Create an account or pick a plan to continue.',
-        budgetTooLow: 'That amount is too low for a room. Enter more, or choose “No limit”.',
-        currencySuffix: 'UZS',
-        waitTitle: 'One request, about 30 seconds',
-        waitBody:
-          'There is no job queue behind this: close the page or navigate away and the result is gone. Keep the phone in your hand.',
-        cta: 'Create the room',
-      },
-
-      generating: {
-        eyebrow: '05 — Generating',
-        title: 'Drawing your room',
-        typical: 'usually ~30 seconds',
-        srStage: 'Current stage: {{stage}}',
-        stages: {
-          upload: 'Sending the photos',
-          read: 'Measuring and reading the room',
-          design: 'Writing the design brief',
-          render: 'Drawing four angles',
-        },
-        stayTitle: 'Stay on this page',
-        stayBody:
-          'This request cannot be split or resumed. Leave and the result is lost, and the photos have to go up again.',
-        slowTitle: 'Taking longer than usual',
-        slowBody: 'The connection may be slow. Give it a moment — the request is still open.',
+        front: { label: 'Front wall' },
+        right: { label: 'Right wall' },
+        back: { label: 'Back wall' },
+        left: { label: 'Left wall' },
+        corner: { label: 'Wide corner' },
+        window: { label: 'Window / light' },
+        floor: { label: 'Floor' },
+        ceiling: { label: 'Ceiling' },
       },
 
       errors: {
-        eyebrow: 'Something went wrong',
-        keptTitle: 'Your photos are safe',
-        keptBody: 'Nothing was lost — the frames are still on this screen, so one more try is all it takes.',
-        backToShots: 'Back to the frames',
-        shotFailed: {
-          title: 'The photo did not take',
-          body: 'The camera did not return a frame. Hold the phone still and tap again.',
-        },
-        timeout: {
-          title: 'The reply took too long',
-          body: 'The connection may be slow. Your photos are still here — try again.',
-        },
-        offline: {
-          title: 'No connection',
-          body: 'The render runs on the server, so a connection is required. Turn on Wi-Fi or mobile data.',
-          shootAnyway: 'No connection yet, but you can start shooting now and send it later.',
-        },
-        renderFailed: {
-          title: 'The render did not finish',
-          body: 'The server did not answer, or no images came back. Your photos are kept — try again.',
-        },
-        quota: {
-          title: 'You have hit the limit',
-          body: 'Your free generations are used up for now. An account gets three a month and they reset on the 1st. If you have just sent a lot of requests, wait a few minutes.',
-        },
         storageFull: {
           title: 'No room left on the device',
           body: 'The result is open on screen but would not fit in storage. Delete old projects or download the images.',
         },
-        cameraDenied: {
-          title: 'Camera access was refused',
-          body: 'Allow the camera for this site in your browser settings, or pick photos from the gallery.',
-        },
-        cameraMissing: {
-          title: 'No camera found',
-          body: 'No rear camera showed up on this device. You can carry on by picking photos from the gallery.',
-        },
-      },
-      draft: {
-        title: 'Pick up where you left off?',
-        resume: 'Continue',
-        restart: 'Start over',
       },
     },
 
+    furnish: {
+      "brandLine": "FrameSpace — one photo, real furniture",
+      "meta": {
+        "title": "Furnish your room — FrameSpace",
+        "description": "Upload one photo of your room: FrameSpace picks real catalog furniture that fits and places it into that very photo."
+      },
+      "rail": {
+        "photo": "Photo",
+        "settings": "Style and light",
+        "generating": "Result"
+      },
+      "photo": {
+        "eyebrow": "01 — Photo",
+        "title": "One photo of your room",
+        "lead": "One good photo is enough. FrameSpace reads the room, picks catalog furniture that fits, and places it into this very photo.",
+        "previewAlt": "The room photo you added",
+        "dropTitle": "Drop the photo here",
+        "dropBody": "Or take one, or choose from your gallery · JPG, PNG, WebP",
+        "continue": "Continue",
+        "replace": "Another photo",
+        "reading": "Preparing the photo…",
+        "camera": "Take a photo",
+        "upload": "Upload from gallery",
+        "tipsTitle": "For the best result",
+        "tips": {
+          "corner": "Stand in a corner and shoot towards the opposite wall.",
+          "landscape": "Hold the phone sideways — more of the room fits.",
+          "floor": "Keep the floor in view: that is where the furniture goes.",
+          "light": "Shoot in daylight, with the lamps off."
+        }
+      },
+      "settings": {
+        "eyebrow": "02 — Style and light",
+        "title": "What should the room become?",
+        "lead": "Choose a style and a budget, then set the light: time of day, the weather outside and the mood of the light.",
+        "changePhoto": "Change photo",
+        "style": "Style",
+        "budget": "Budget (optional)",
+        "upTo": "Up to {{amount}}",
+        "noLimit": "No limit",
+        "customBudget": "Your amount",
+        "notes": "Wishes (optional)",
+        "notesPlaceholder": "For example: I need a reading corner, the sofa should face the window",
+        "featured": "The piece you chose will be placed too",
+        "cta": "Furnish my room",
+        "ctaGuest": "Create a free account to get your free render",
+        "guestNote": "Signing up takes a minute. Your first render is free.",
+        "freeLeft": "Free renders left: {{count}}",
+        "monthLeft": "Renders left this month: {{count}}"
+      },
+      "light": {
+        "title": "Light",
+        "lead": "The result is drawn in exactly this light.",
+        "time": "Time of day",
+        "weather": "Weather outside",
+        "mood": "Light mood",
+        "times": {
+          "morning": "Morning",
+          "noon": "Noon",
+          "golden": "Golden hour",
+          "evening": "Evening",
+          "night": "Night"
+        },
+        "weathers": {
+          "clear": "Clear",
+          "overcast": "Overcast",
+          "rain": "Rain",
+          "snow": "Snow"
+        },
+        "moods": {
+          "warm": "Warm",
+          "neutral": "Neutral",
+          "cool": "Cool"
+        }
+      },
+      "generating": {
+        "eyebrow": "03 — Result",
+        "title": "Furnishing your room",
+        "lead": "Usually 30–60 seconds. Keep this page open.",
+        "phases": {
+          "read": "Reading the room: walls, windows, free space",
+          "choose": "Choosing catalog furniture that fits",
+          "place": "Placing the furniture into your photo",
+          "light": "Matching the light and the shadows"
+        },
+        "elapsed": "{{s}} s",
+        "cancel": "Cancel"
+      },
+      "failed": {
+        "eyebrow": "Something went wrong",
+        "failed": "No result this time",
+        "offline": "You are offline",
+        "timeout": "The server took too long",
+        "retry": "Try again",
+        "back": "Back to settings"
+      },
+      "errors": {
+        "failed": "No result came back. Try again.",
+        "photo": "That file could not be opened. Choose a JPG, PNG or WebP photo."
+      },
+      "result": {
+        "eyebrow": "Your room, furnished",
+        "pieces": "Pieces: {{count}}",
+        "demo": "Demo preview",
+        "afterAlt": "The room furnished in a {{style}} style",
+        "versions": "Light versions",
+        "total": "Total",
+        "totalSub": "Pieces: {{count}} · Stores: {{stores}}",
+        "withinBudget": "within the {{amount}} budget",
+        "overBudget": "over the {{amount}} budget",
+        "orderAll": "Order everything",
+        "orderedAll": "Order placed",
+        "ordering": "Sending…",
+        "ordered": "Ordered",
+        "order": "Order",
+        "orderPlaced": "Your order is in",
+        "orderPlacedBody": "Number: {{id}}. The store will contact you.",
+        "orderFailed": "The order did not go through",
+        "see3d": "See it in 3D and VR",
+        "builder": "Edit in the 3D builder",
+        "download": "Download the image",
+        "another": "Another room",
+        "productsEyebrow": "From the catalog",
+        "productsTitle": "Placed in your photo",
+        "toOrder": "made to order",
+        "relightEyebrow": "Pro",
+        "relightTitle": "Change the light",
+        "relightLead": "The same room and the same furniture — at another time of day, in other weather or another light.",
+        "relight": "Relight",
+        "relightLocked": "Relight — Pro",
+        "relighting": "Relighting…",
+        "relightNote": "Each relight counts as one render.",
+        "relightFailed": "Could not relight",
+        "relightExpired": "The original photo is no longer stored. Upload the photo again for a new render.",
+        "roomRead": "What we read in the room"
+      }
+    },
     result: {
       eyebrow: 'Result',
       storageFull: 'This device is out of space — the project was not saved. Download the images or delete old projects.',

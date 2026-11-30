@@ -6,6 +6,10 @@ import type { LanguageCode } from '../config'
  * Each feature area owns one file here and exports `{ uz, ru, en }`, so two
  * features can never collide in one giant locale file.
  *
+ * Registration is automatic: every `./*.ts` here except this index is picked
+ * up by the glob below (app, builder, business, capture, catalog, live,
+ * paywall, public). A new section only needs its file.
+ *
  * They are loaded **lazily**. The landing page uses only `locales/*.json`, and
  * every feature route is a lazy chunk already — so keeping the feature copy out
  * of the entry bundle costs nothing and saves the first paint from carrying

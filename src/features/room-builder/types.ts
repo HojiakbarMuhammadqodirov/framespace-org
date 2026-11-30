@@ -133,13 +133,22 @@ export interface Surfaces {
 
 export type LightingPreset = 'morning' | 'afternoon' | 'evening' | 'lamps'
 
+export type { SceneEnvironment, Weather, LightMood } from './environment'
+import type { SceneEnvironment } from './environment'
+
 export interface Scene {
   room: Room
   fixtures: Fixture[]
   items: Item[]
   /** Wall paint, flooring and ceiling. */
   surfaces: Surfaces
+  /**
+   * The coarse preset older code and servers understand. Kept in step with
+   * `environment` (see `presetFor`), never edited on its own any more.
+   */
   lighting: LightingPreset
+  /** Time of day, which way the room faces, weather, light colour, lamps. */
+  environment: SceneEnvironment
   /** Chosen budget ceiling, UZS. */
   budget: number
 }

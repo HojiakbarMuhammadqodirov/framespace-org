@@ -10,10 +10,14 @@ import { buildDesignBrief, buildSceneBrief, claudeConfigured, CLAUDE_MODEL } fro
 import { renderAll, renderSceneAll, geminiConfigured, GEMINI_MODEL } from './gemini.js'
 import { demoBrief, demoRenders } from './demo.js'
 import { demoSceneBrief, demoSceneRender, sceneExistingFeatures, sceneFurniture } from './sceneDemo.js'
-import { SCENE_VIEWS, describeScene, sceneLines, validateScene, viewPrompt } from './scene.js'
+import { SCENE_VIEWS, describeScene, sceneJobs, sceneLines, validateScene, viewPrompt } from './scene.js'
 import { createAuth } from './auth.js'
 import { createProjects } from './projects.js'
-import { createUsage } from './usage.js'
+import { COUNT_DEMO_RENDERS, createUsage } from './usage.js'
+import { accountExtras, createBilling, paywallErrors, quotaExceeded, signupRequired } from './billing.js'
+import { createOrders } from './orders.js'
+import { createFurnish } from './furnish.js'
+import { createBusiness } from './business.js'
 import { angleLabel, resolveLocale, t as tr } from './i18n.js'
 import { JsonStore } from './lib/jsonStore.js'
 import {
@@ -54,8 +58,11 @@ if (corsOrigins.length) app.use('/api', cors({ origin: corsOrigins, credentials:
 // else is small JSON.
 const RENDER_BODY_LIMIT = process.env.RENDER_BODY_LIMIT || '30mb'
 app.use('/api/render', express.json({ limit: RENDER_BODY_LIMIT }))
+app.use('/api/furnish', express.json({ limit: RENDER_BODY_LIMIT }))
 // A synced project carries its renders (data URLs) in the body, like a render answer.
 app.use('/api/projects', express.json({ limit: RENDER_BODY_LIMIT }))
+// Payment webhooks are verified against their exact bytes: keep them raw.
+app.use('/api/billing/webhook', express.raw({ type: () => true, limit: '1mb' }))
 app.use('/api', express.json({ limit: '1mb' }))
 
 const demoMode = !claudeConfigured() || !geminiConfigured()
@@ -76,10 +83,23 @@ app.get('/api/angles', (req, res) => {
 })
 
 // --------------------------------------------------------------------- auth
-// The monthly generation allowance rides along with every auth answer.
+// The plan, its entitlements and the render allowance ride along with every
+// auth answer: `{ user, plan, entitlements, usage }`.
 const usage = createUsage({ dataDir: DATA_DIR })
-const auth = createAuth({ dataDir: DATA_DIR, extras: async (user) => ({ usage: await usage.get(user.id) }) })
+const auth = createAuth({ dataDir: DATA_DIR, extras: accountExtras(usage) })
 app.use('/api/auth', timeout(30_000), auth.router)
+
+// ------------------------------------------------- plans, billing, orders
+// GET /api/plans, /api/billing/* (billing.js); /api/orders, /api/business/*
+// (orders.js). `billing.requireFeature(id)` gates any route on a plan feature.
+const billing = createBilling({ auth, dataDir: DATA_DIR })
+app.use('/api', billing.router)
+// Stores: profiles, products, uploads (/uploads/*), photo → 3D, analytics, public storefront feed.
+const business = createBusiness({ dataDir: DATA_DIR, auth, billing })
+app.use(business.router)
+// Orders are priced on the server: catalog pieces and published store products.
+const orders = createOrders({ dataDir: DATA_DIR, auth, billing, resolveProduct: business.resolveProduct })
+app.use('/api', orders.router)
 
 // ----------------------------------------------------- projects + shortlist
 // Per-account copies of what the browser keeps in localStorage (see projects.js).
@@ -195,19 +215,33 @@ function reconcileBudget(brief, budget) {
   }
 }
 
-// --- the monthly allowance (signed-in accounts, live mode only) -------------
-// Demo renders are canned drawings and cost nothing, so they are never
-// counted. Guests are bounded by the per-IP limiter above and by the client's
-// one-free-render counter; see usage.js.
+// --- the allowance (plans.js via usage.js) --------------------------------
+// Every render needs an account: guests were stopped by billing.requireAccount
+// before the body was even read. Free accounts get one render for life, paid
+// plans their monthly amount. Demo renders are canned drawings and are not
+// counted (COUNT_DEMO_RENDERS=1 counts them, to test the paywall without keys).
+const countsRenders = !demoMode || COUNT_DEMO_RENDERS
+
+// Renders in flight per account. Counted against the allowance at check time
+// so two parallel requests cannot both spend the last (or the free) render.
+const inflight = new Map()
+
 async function checkAllowance(req, locale) {
-  if (demoMode) return null
-  const user = await auth.currentUser(req)
-  if (!user) return null
-  const now = await usage.get(user.id)
-  if (now.used >= now.total) {
-    throw new HttpError(402, tr(locale).errors.quota, { code: 'quota_exceeded', details: { usage: now } })
-  }
+  const user = req.user || (await auth.currentUser(req))
+  if (!user) throw signupRequired(locale)
+  if (!countsRenders) return null
+  const now = await usage.get(user.id, user.plan)
+  const busy = inflight.get(user.id) || 0
+  if (now.used + busy >= now.total) throw quotaExceeded(locale, user, now)
+  inflight.set(user.id, busy + 1)
   return user
+}
+
+function releaseAllowance(user) {
+  if (!user) return
+  const left = (inflight.get(user.id) || 1) - 1
+  if (left > 0) inflight.set(user.id, left)
+  else inflight.delete(user.id)
 }
 
 /** Count the generation only if the answer can still be delivered. */
@@ -215,11 +249,20 @@ async function spendAllowance(req, res, user) {
   if (!user) return undefined
   if (req.timedOut || res.headersSent || req.socket?.destroyed) return undefined
   try {
-    return await usage.consume(user.id)
+    return await usage.consume(user.id, user.plan)
   } catch (err) {
     // A counter that cannot be written must not cost the user their result.
     console.error('[usage]', err?.message || err)
     return undefined
+  }
+}
+
+/** Wrap a render handler so the in-flight reservation is always released. */
+const withAllowance = (fn) => async (req, res) => {
+  try {
+    return await fn(req, res)
+  } finally {
+    releaseAllowance(req.allowanceUser)
   }
 }
 
@@ -228,11 +271,12 @@ app.post(
   '/api/render',
   renderLimiter,
   timeout(RENDER_TIMEOUT_MS),
-  asyncRoute(async (req, res) => {
+  billing.requireAccount,
+  asyncRoute(withAllowance(async (req, res) => {
     const { photos, style, notes, budget } = validateRender(req.body)
     // Prose comes back in the user's language: body.locale, else Accept-Language, else Uzbek.
     const locale = resolveLocale(req.body.locale, req.headers['accept-language'])
-    const account = await checkAllowance(req, locale)
+    const account = (req.allowanceUser = await checkAllowance(req, locale))
     const startedAt = Date.now()
 
     // --- Step 1: the design brief -------------------------------------------
@@ -273,19 +317,21 @@ app.post(
     const spent = await spendAllowance(req, res, account)
     if (req.timedOut) return
     res.json({ demoMode, style, locale, brief, renders, failures, elapsedMs: Date.now() - startedAt, usage: spent })
-  })
+  }))
 )
 
 // The 3D room builder: a scene instead of photographs. Same response shape as
 // /api/render so the result page displays either.
+// The 3D room is a paid feature ('room3d': Pro and up).
 app.post(
   '/api/render-scene',
   renderLimiter,
   timeout(RENDER_TIMEOUT_MS),
-  asyncRoute(async (req, res) => {
+  billing.requireFeature('room3d'),
+  asyncRoute(withAllowance(async (req, res) => {
     const scene = validateScene(req.body)
     scene.locale = resolveLocale(req.body.locale, req.headers['accept-language'])
-    const account = await checkAllowance(req, scene.locale)
+    const account = (req.allowanceUser = await checkAllowance(req, scene.locale))
     const startedAt = Date.now()
     const warnings = []
     const lines = sceneLines(scene)
@@ -331,7 +377,7 @@ app.post(
     let renders = []
     let failures = []
     if (geminiConfigured()) {
-      const jobs = brief.renderPrompts.map((rp) => ({ ...rp }))
+      const jobs = sceneJobs(scene, brief.renderPrompts)
       ;({ renders, failures } = await renderSceneAll({ jobs }))
       if (req.timedOut) return
       const got = new Set(renders.map((r) => r.angleId))
@@ -362,7 +408,18 @@ app.post(
       elapsedMs: Date.now() - startedAt,
       usage: spent,
     })
-  })
+  }))
+)
+
+// One photo → real catalog products placed in it, + Relight (server/furnish.js).
+app.use(
+  '/api',
+  createFurnish({
+    dataDir: DATA_DIR,
+    billing,
+    render: { limiter: renderLimiter, timeout, timeoutMs: RENDER_TIMEOUT_MS, checkAllowance, releaseAllowance, spendAllowance, providerFailure },
+    resolveStoreProduct: business.resolveFurnishProduct,
+  }).router
 )
 
 // ------------------------------------------------------------------ contact
@@ -426,6 +483,7 @@ app.use((req, res) => {
   res.status(404).type('text/plain').send('Not found')
 })
 
+app.use(paywallErrors)
 app.use(errorHandler)
 
 // ---------------------------------------------------------------- lifecycle
@@ -433,6 +491,9 @@ const port = Number(process.env.PORT) || 8787
 const server = app.listen(port, () => {
   console.log(`FrameSpace API on http://localhost:${port}${isProd ? ' (production)' : ''}`)
   console.log(`  data dir: ${DATA_DIR}`)
+  console.log(
+    `  billing: ${process.env.PAYMENT_PROVIDER ? `provider ${process.env.PAYMENT_PROVIDER}` : 'no payment provider (manual checkout)'}`
+  )
   if (demoMode) {
     console.log(
       `  DEMO MODE — claude:${claudeConfigured() ? 'ok' : 'missing key'} gemini:${

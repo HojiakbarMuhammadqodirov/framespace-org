@@ -8,10 +8,11 @@ import { LANGUAGES } from '@/i18n/config'
 import { usePrefs, type Currency, type Theme } from '@/store/prefs'
 import { useProjects, useSaved } from '@/store/projects'
 import { useSession } from '@/store/session'
-import { eraseDevice } from '@/store/sync'
+import { confirmSignOut, eraseDevice } from '@/store/sync'
 import { radioProps, useDateFormat } from '@/features/capture/hooks'
 import { UZS_PER_USD, localeTagOf } from '@/features/capture/money'
 import { formatMoney } from '@/lib/styles.js'
+import { cancelSubscription, openUpgrade, usePlan } from '@/features/paywall'
 import { AppNav, AppStyles, ArrowCta, Bezel, Eyebrow, RevealBlur } from './Dashboard'
 
 /**
@@ -97,6 +98,111 @@ function Row({
       </div>
       <div className="fsg-row__control">{children}</div>
     </div>
+  )
+}
+
+/**
+ * The account's plan: name, renewal or end date, renders left, and the way to
+ * change it — upgrade (free), change or cancel (paid), resume (cancelled).
+ * Cancelling keeps the plan until the end of the paid period (billing.js).
+ */
+function PlanCard() {
+  const { t } = useTranslation()
+  const format = useDateFormat()
+  const { planId, plan, status, renewsAt, usage, rendersLeft } = usePlan()
+  const credits = useSession((s) => s.credits)
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
+
+  const paid = plan.priceUsd > 0
+  const date = renewsAt ? format(renewsAt) : ''
+  const lifetime = (usage?.per ?? plan.renders.per) === 'lifetime'
+
+  async function cancel() {
+    setBusy(true)
+    const result = await cancelSubscription()
+    setBusy(false)
+    setConfirming(false)
+    setNote(
+      result.ok
+        ? { tone: 'ok', text: t('paywall.settings.canceled', { date: result.accessUntil ? format(result.accessUntil) : date }) }
+        : { tone: 'err', text: t('paywall.settings.cancelFailed') }
+    )
+  }
+
+  const statusLine = !paid
+    ? t('paywall.settings.freeHint')
+    : status === 'canceled'
+      ? t('paywall.settings.endsOn', { date })
+      : status === 'past_due'
+        ? t('paywall.settings.pastDue')
+        : date
+          ? t('paywall.settings.renews', { date })
+          : ''
+
+  return (
+    <>
+      <Row label={t('paywall.settings.plan')} hint={statusLine}>
+        <span className="fsd-badge">
+          <span
+            className="fsd-badge__dot"
+            style={{ background: paid ? (status === 'active' ? 'var(--ok)' : 'var(--warn)') : 'var(--text-faint)' }}
+            aria-hidden="true"
+          />
+          {t(`paywall.plans.${planId}.name`)}
+        </span>
+      </Row>
+      <div className="fsg-rowwrap">
+        <Row
+          label={t('paywall.settings.renders')}
+          hint={lifetime ? t('paywall.meter.ofLifetime') : t('paywall.meter.ofMonth', { total: credits.total })}
+        >
+          <span className="fsg-count">
+            {rendersLeft}
+            <span style={{ color: 'var(--text-muted)', fontSize: 'var(--step-0)' }}> / {credits.total}</span>
+          </span>
+        </Row>
+      </div>
+      <div className="fsg-rowwrap">
+        <div className="fsg-row" style={{ gridTemplateColumns: '1fr' }}>
+          <div style={{ display: 'flex', gap: 'var(--s3)', flexWrap: 'wrap', alignItems: 'center' }}>
+            {!paid && <ArrowCta to="/app/upgrade">{t('paywall.settings.upgrade')}</ArrowCta>}
+            {paid && status === 'canceled' && (
+              <ArrowCta onClick={() => openUpgrade({ reason: 'plan', planId })}>{t('paywall.settings.resume')}</ArrowCta>
+            )}
+            {paid && (
+              <ArrowCta variant="quiet" to="/app/upgrade">
+                {t('paywall.settings.change')}
+              </ArrowCta>
+            )}
+            {paid && status !== 'canceled' && !confirming && (
+              <button type="button" className="fs-chip" onClick={() => setConfirming(true)}>
+                {t('paywall.settings.cancel')}
+              </button>
+            )}
+          </div>
+          {confirming && (
+            <div style={{ display: 'flex', gap: 'var(--s3)', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span role="alert" style={{ fontSize: 'var(--step--1)', color: 'var(--text-strong)' }}>
+                {t('paywall.settings.cancelConfirm', { date })}
+              </span>
+              <ArrowCta variant="quiet" className="fsg-danger" onClick={() => void cancel()}>
+                {busy ? '…' : t('paywall.settings.cancelYes')}
+              </ArrowCta>
+              <button type="button" className="fs-chip" onClick={() => setConfirming(false)}>
+                {t('paywall.settings.keep')}
+              </button>
+            </div>
+          )}
+          {note && (
+            <p role="status" style={{ fontSize: 'var(--step--1)', color: note.tone === 'ok' ? 'var(--ok)' : 'var(--err)' }}>
+              {note.text}
+            </p>
+          )}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -277,11 +383,7 @@ export function Settings() {
                       </Row>
                     </RevealItem>
                     <RevealItem className="fsg-rowwrap">
-                      <Row label={t('app.settings.rows.plan')}>
-                        <span className="fsd-badge">
-                          {t(user.plan === 'studio' ? 'app.settings.planStudio' : 'app.settings.planFree')}
-                        </span>
-                      </Row>
+                      <PlanCard />
                     </RevealItem>
                     <RevealItem className="fsg-rowwrap">
                       <Row label={t('app.settings.rows.member')}>
@@ -290,7 +392,12 @@ export function Settings() {
                     </RevealItem>
                     <RevealItem className="fsg-rowwrap">
                       <Row label={t('app.settings.logout')}>
-                        <ArrowCta variant="quiet" onClick={() => void logOut()}>
+                        <ArrowCta
+                          variant="quiet"
+                          onClick={async () => {
+                            if (await confirmSignOut((count) => t('app.settings.logoutUnsynced', { count }))) await logOut()
+                          }}
+                        >
                           {t('app.settings.logout')}
                         </ArrowCta>
                       </Row>

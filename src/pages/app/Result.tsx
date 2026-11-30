@@ -35,6 +35,7 @@ import {
   TagRow,
 } from '@/features/capture/ResultParts'
 import { duplicateRecord, getRecord, isSaved, persistRecord, variantsOf } from '@/features/capture/store'
+import { FurnishResult } from '@/features/capture/furnish/FurnishResult'
 import { attachSceneCopy, renameProject } from '@/store/projectActions'
 import { hasScene as hasSceneFor } from '@/store/roomScene'
 import { useSession } from '@/store/session'
@@ -190,7 +191,7 @@ const CSS = `
   .cap-result__title { font-size: var(--step-3); max-width: none; }
   .cap-result__meta { gap: var(--s2) var(--s4); }
 }
-.cap-result__title em { font-style: italic; color: var(--accent-ink); }
+.cap-result__title em { color: var(--accent-ink); }
 @media (prefers-reduced-motion: reduce) {
   .cap-result__link:hover { padding-left: var(--s4); }
   .cap-result__chip:active { transform: none; }
@@ -397,6 +398,37 @@ export function Result() {
           </Bezel>
         </div>
       </main>
+    )
+  }
+
+  // A single-photo furnish result (/api/furnish): its own layout.
+  if (record.result.furnish) {
+    return (
+      <>
+        {seo}
+        <CaptureStyles />
+        <FurnishResult
+          record={record}
+          onOpen={(id) => {
+            navigate(`/app/result/${id}`, { replace: false })
+            setRecordId(id)
+          }}
+          notices={
+            <>
+              {storageFull && (
+                <Notice tone="warn" title={t('capture.errors.storageFull.title')}>
+                  {signedIn ? t('result.storageFullAccount') : t('capture.errors.storageFull.body')}
+                </Notice>
+              )}
+              {!storageFull && evicted > 0 && (
+                <Notice tone="warn" title={t('result.actions.saved')}>
+                  {signedIn ? t('result.evictedAccount', { count: evicted }) : t('result.evicted', { count: evicted })}
+                </Notice>
+              )}
+            </>
+          }
+        />
+      </>
     )
   }
 

@@ -7,3 +7,54 @@ sofa-classic.glb   "SheenWoodLeatherSofa" (c) 2024 Darmstadt Graphics Group GmbH
 
 Source: Khronos Group glTF Sample Assets, https://github.com/KhronosGroup/glTF-Sample-Assets
 Changes: lights, animation and material variants removed; meshes simplified; textures resized and converted to WebP; meshopt compression.
+
+------------------------------------------------------------------------
+Poly Haven models (CC0 1.0 — public domain dedication; credit given as courtesy)
+Source: https://polyhaven.com — file name = Poly Haven asset id.
+Changes: 1k glTF merged into one .glb; textures converted to WebP (<=1024 px); meshopt compression; plants simplified.
+
+ArmChair_01.glb                    "Arm Chair 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/ArmChair_01
+bar_chair_round_01.glb             "Bar Chair Round 01" by Dairon Sanchez. CC0 1.0. https://polyhaven.com/a/bar_chair_round_01
+ceramic_vase_01.glb                "Ceramic Vase 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/ceramic_vase_01
+ClassicNightstand_01.glb           "Classic Nightstand 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/ClassicNightstand_01
+coffee_table_round_01.glb          "Coffee Table Round 01" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/coffee_table_round_01
+dining_chair_02.glb                "Dining Chair 02" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/dining_chair_02
+dining_table.glb                   "Dining Table" by Aron Łyczek. CC0 1.0. https://polyhaven.com/a/dining_table
+drawer_cabinet.glb                 "Drawer Cabinet" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/drawer_cabinet
+GothicBed_01.glb                   "Gothic Bed 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/GothicBed_01
+hanging_industrial_lamp.glb        "Hanging Industrial Lamp" by Kuutti Siitonen. CC0 1.0. https://polyhaven.com/a/hanging_industrial_lamp
+industrial_pipe_lamp.glb           "Industrial Pipe Lamp" by Mateusz Sadek. CC0 1.0. https://polyhaven.com/a/industrial_pipe_lamp
+mid_century_lounge_chair.glb       "Mid Century Lounge Chair" by Kuutti Siitonen. CC0 1.0. https://polyhaven.com/a/mid_century_lounge_chair
+modern_arm_chair_01.glb            "Modern Arm Chair 01" by Vibrant Nordic. CC0 1.0. https://polyhaven.com/a/modern_arm_chair_01
+modern_ceiling_lamp_01.glb         "Modern Ceiling Lamp 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/modern_ceiling_lamp_01
+modern_coffee_table_01.glb         "Modern Coffee Table 01" by Amin. CC0 1.0. https://polyhaven.com/a/modern_coffee_table_01
+modern_coffee_table_02.glb         "Modern Coffee Table 02" by Amin. CC0 1.0. https://polyhaven.com/a/modern_coffee_table_02
+modern_wooden_cabinet.glb          "Modern Wooden Cabinet" by Patrik Pangerl. CC0 1.0. https://polyhaven.com/a/modern_wooden_cabinet
+ornate_mirror_01.glb               "Ornate Mirror 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/ornate_mirror_01
+Ottoman_01.glb                     "Ottoman 01" by Caspian Fortune. CC0 1.0. https://polyhaven.com/a/Ottoman_01
+painted_wooden_chair_01.glb        "Painted Wooden Chair 01" by Kuutti Siitonen. CC0 1.0. https://polyhaven.com/a/painted_wooden_chair_01
+painted_wooden_nightstand.glb      "Painted Wooden Nightstand" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/painted_wooden_nightstand
+potted_plant_01.glb                "Potted Plant 01" by Rico Cilliers. CC0 1.0. https://polyhaven.com/a/potted_plant_01
+potted_plant_02.glb                "Potted Plant 02" by Rico Cilliers. CC0 1.0. https://polyhaven.com/a/potted_plant_02
+potted_plant_04.glb                "Potted Plant 04" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/potted_plant_04
+round_wooden_table_02.glb          "Round Wooden Table 02" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/round_wooden_table_02
+side_table_01.glb                  "Side Table 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/side_table_01
+side_table_tall_01.glb             "Side Table Tall 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/side_table_tall_01
+sofa_02.glb                        "Sofa 02" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/sofa_02
+sofa_03.glb                        "Sofa 03" by Fran Calvente. CC0 1.0. https://polyhaven.com/a/sofa_03
+steel_frame_shelves_03.glb         "Steel Frame Shelves 03" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/steel_frame_shelves_03
+throw_pillows_01.glb               "Throw Pillows 01" by Serhii Khromov. CC0 1.0. https://polyhaven.com/a/throw_pillows_01
+vintage_day_bed.glb                "Vintage Day Bed" by Aron Łyczek. CC0 1.0. https://polyhaven.com/a/vintage_day_bed
+wooden_display_shelves_01.glb      "Wooden Display Shelves 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/wooden_display_shelves_01
+wooden_table_02.glb                "Wooden Table 02" by Serhii Khromov. CC0 1.0. https://polyhaven.com/a/wooden_table_02
+
+Product shots in /products/<id>.webp are Poly Haven's own CC0 renders of the same assets, trimmed and padded onto white.
+
+------------------------------------------------------------------------
+HDRIs in /hdri (Poly Haven, CC0 1.0, 1k .hdr)
+
+photo_studio_loft_hall.hdr  "Photo Studio Loft Hall" by Sergej Majboroda. https://polyhaven.com/a/photo_studio_loft_hall
+lythwood_room.hdr           "Lythwood Room" by Greg Zaal. https://polyhaven.com/a/lythwood_room
+kiara_interior.hdr          "Kiara Interior" by Greg Zaal. https://polyhaven.com/a/kiara_interior
+fireplace.hdr               "Fireplace" by Greg Zaal. https://polyhaven.com/a/fireplace
+studio_small_08.hdr         "Studio Small 08" by Sergej Majboroda. https://polyhaven.com/a/studio_small_08
