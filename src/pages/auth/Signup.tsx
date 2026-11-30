@@ -1,11 +1,13 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { z } from 'zod'
 
 import { EASE, staggerParent, useMotionSafe } from '@/design/motion'
 import { AuthFailure, useSession } from '@/store/session'
+import { openUpgrade } from '@/features/paywall'
+import { planCopyValues } from '@/pages/landing/plans'
 import {
   ArrowCta,
   AuthScene,
@@ -26,6 +28,11 @@ import {
  *
  * There is no confirm-password field: on a phone it doubled the typing for
  * the one field people mistype least — the reveal toggle shows what was typed.
+ *
+ * Two kinds of account: a home (consumer) or a furniture store. The toggle
+ * lives in the URL (`?role=business`) so a link from the store pages lands on
+ * the store form. `?plan=pro|premium` opens that plan's checkout right after a
+ * consumer signs up; a new store goes to /business with the Store plan offer.
  */
 
 type Fields = {
@@ -36,6 +43,15 @@ type Fields = {
 }
 
 type Errors = Partial<Record<keyof Fields | 'form', string>>
+
+const ROLE_CSS = `
+.fsa-role { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: calc(var(--radius-lg) + 4px); background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
+.fsa-role__opt { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 0; border-radius: var(--radius-lg); background: transparent; color: var(--text-muted); font: inherit; cursor: pointer; transition: background-color var(--d-fast) var(--ease), color var(--d-fast) var(--ease), box-shadow var(--d-fast) var(--ease); }
+.fsa-role__opt[aria-checked='true'] { background: var(--bg-raised); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-sm); }
+.fsa-role__opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fsa-role__title { font-weight: 600; font-size: var(--step--1); }
+.fsa-role__sub { font-size: 12px; line-height: 1.35; color: var(--text-muted); }
+`
 
 const EMPTY: Fields = { name: '', email: '', password: '', terms: false }
 
@@ -48,11 +64,22 @@ const FOCUS_ORDER: Array<[keyof Fields, string]> = [
 ]
 
 export function Signup() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const destination = useAuthDestination()
   const signUp = useSession((s) => s.signUp)
   const pending = useSession((s) => s.pending)
+  const [params, setParams] = useSearchParams()
+  const isStore = params.get('role') === 'business'
+  const wantedPlan = params.get('plan')
+  const planAfter = !isStore && (wantedPlan === 'pro' || wantedPlan === 'premium') ? wantedPlan : null
+
+  function setRole(store: boolean) {
+    const next = new URLSearchParams(params)
+    if (store) next.set('role', 'business')
+    else next.delete('role')
+    setParams(next, { replace: true })
+  }
 
   const [values, setValues] = useState<Fields>(EMPTY)
   const [errors, setErrors] = useState<Errors>({})
@@ -126,8 +153,19 @@ export function Signup() {
     }
     setErrors({})
     try {
-      await signUp({ name: values.name, email: values.email, password: values.password })
+      await signUp({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        accountType: isStore ? 'store' : 'consumer',
+      })
+      if (isStore) {
+        navigate('/business', { replace: true })
+        openUpgrade({ reason: 'feature', feature: 'storefront', planId: 'store' })
+        return
+      }
       navigate(destination, { replace: true })
+      if (planAfter) openUpgrade({ reason: 'plan', planId: planAfter })
     } catch (err) {
       const code = err instanceof AuthFailure ? err.code : 'unknown'
       if (code === 'emailTaken') {
@@ -142,6 +180,7 @@ export function Signup() {
 
   return (
     <AuthScene mode="signup">
+      <style href="fs-auth-role" precedence="medium">{ROLE_CSS}</style>
       <motion.form
         className="fsa-stack"
         onSubmit={submit}
@@ -151,8 +190,30 @@ export function Signup() {
         animate="visible"
       >
         <motion.h2 variants={field} style={{ fontSize: 'var(--step-2)' }}>
-          {t('app.auth.signup.submit')}
+          {isStore ? t('business.auth.submitStore') : t('app.auth.signup.submit')}
         </motion.h2>
+
+        <motion.div variants={field} className="fsa-role" role="radiogroup" aria-label={t('business.auth.roleLabel')}>
+          {([false, true] as const).map((store) => (
+            <button
+              key={String(store)}
+              type="button"
+              role="radio"
+              aria-checked={isStore === store}
+              className="fsa-role__opt"
+              disabled={pending}
+              onClick={() => setRole(store)}
+            >
+              <span className="fsa-role__title">{store ? t('business.auth.roleStore') : t('business.auth.roleHome')}</span>
+              <span className="fsa-role__sub">{store ? t('business.auth.roleStoreSub') : t('business.auth.roleHomeSub')}</span>
+            </button>
+          ))}
+        </motion.div>
+        {planAfter && (
+          <motion.p variants={field} className="fsa-note" style={{ margin: 0 }}>
+            {t('business.auth.planAfter', { plan: planAfter === 'pro' ? 'Pro' : 'Premium' })}
+          </motion.p>
+        )}
 
         <AnimatePresence initial={false}>
           {errors.form && (
@@ -173,7 +234,7 @@ export function Signup() {
 
         <motion.div className="fs-field fsa-field" variants={field} layout="position">
           <label className="fs-field__label" htmlFor="signup-name">
-            {t('app.auth.fields.name')}
+            {isStore ? t('business.auth.storeName') : t('app.auth.fields.name')}
           </label>
           <input
             id="signup-name"
@@ -181,9 +242,9 @@ export function Signup() {
             type="text"
             autoComplete="name"
             readOnly={pending}
-            placeholder={t('app.auth.fields.namePlaceholder')}
+            placeholder={isStore ? t('business.auth.storeNamePlaceholder') : t('app.auth.fields.namePlaceholder')}
             value={values.name}
-            aria-label={t('app.auth.fields.name')}
+            aria-label={isStore ? t('business.auth.storeName') : t('app.auth.fields.name')}
             aria-invalid={errors.name ? true : undefined}
             aria-describedby={errors.name ? 'signup-name-error' : undefined}
             onChange={(e) => set('name', e.target.value)}
@@ -299,7 +360,7 @@ export function Signup() {
             inside it (see ArrowCta) so focus and layout never jump. */}
         <motion.div variants={field}>
           <ArrowCta type="submit" busy={pending}>
-            {pending ? `${t('app.auth.loading')}…` : t('app.auth.signup.submit')}
+            {pending ? `${t('app.auth.loading')}…` : isStore ? t('business.auth.submitStore') : t('app.auth.signup.submit')}
           </ArrowCta>
           <span className="fsa-sr" role="status">
             {pending ? t('app.auth.loading') : ''}
@@ -308,7 +369,8 @@ export function Signup() {
 
         <motion.div variants={field}>
           <hr className="fs-rule" />
-          <p className="fsa-note">{t('app.auth.notice')}</p>
+          <p className="fsa-note">{isStore ? t('business.auth.storeNotice', planCopyValues(i18n.language)) : t('business.auth.freeRender')}</p>
+          <p className="fsa-note" style={{ marginTop: 'var(--s2)' }}>{t('app.auth.notice')}</p>
         </motion.div>
       </motion.form>
     </AuthScene>

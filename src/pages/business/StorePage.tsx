@@ -1,499 +1,438 @@
-import { Suspense, lazy, useMemo, useState, type CSSProperties } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 
 import { Seo } from '@/lib/seo'
-import { TextReveal } from '@/ui/TextReveal'
 import { EASE } from '@/design/motion'
-import { CatalogChromeStyles, CtaLink, ViewportGate } from '@/features/catalog/chrome'
-import { useCount, useMoney } from '@/features/catalog/money'
-import { ProductGrid, ProductGridStyles } from '@/features/catalog/ProductGrid'
-import { CATEGORIES, type Product, type ProductCategory } from '@/features/catalog/data'
+import { useMoney } from '@/features/catalog/money'
+import { CATEGORIES, type ProductCategory } from '@/features/catalog/data'
+import { ApiError, bizApi, trackEvent, useFetch, type PublicStoreProduct } from '@/features/business/api'
 import { getStore } from '@/features/business/data'
-import { useSavedBranding } from '@/features/business/local'
-
-/**
- * §10 — `/store/:slug`, the branded public catalog page.
- *
- * The vendor's palette lands here as **CSS custom property overrides on one
- * wrapper** — `--bg`, `--text-strong`, `--accent` and friends — so every
- * component inside, `ProductCard` included, re-themes itself without a single
- * new rule. Their accent is also pushed into the WebGL palette.
- *
- * Branding saved on `/business/branding` (in this browser) overrides the
- * typed record, so the editor's "Save → open store" loop is real.
- *
- * Data: `getStore(slug)` stands in for `GET /api/store/:slug`.
- */
+import { BusinessChromeStyles } from '@/features/business/chrome'
+import { handlePaywallError } from '@/features/paywall'
+import { useSession } from '@/store/session'
+import type { ProductModelKey } from '@/three/ProductViewer'
 
 const ProductViewer = lazy(() => import('@/three/ProductViewer'))
 
+/** The code-built piece shown while a store's .glb streams in (same map as server/business.js). */
+const STAND_IN: Record<ProductCategory, ProductModelKey> = {
+  seating: 'armchair',
+  table: 'coffeeTable',
+  storage: 'sideboard',
+  bed: 'bed',
+  lighting: 'floorLamp',
+  rug: 'rug',
+  textiles: 'curtain',
+  'wall-decor': 'wallPanel',
+  plants: 'planter',
+  'paint-and-finishes': 'paintSet',
+  other: 'divider',
+}
+const NEUTRAL_PALETTE = { body: '#E6DCCB', accent: '#B9A88F', wood: '#CBB394', metal: '#9A9186', fabric: '#F2ECE1', neutral: '#FAF5EC' }
+
+/**
+ * `/store/:slug` — a store's public page, live from `GET /api/store/:slug`:
+ * its name, colour and contact, and every published piece. A piece opens in
+ * a sheet with its 3D model (when there is one) and an order form that posts
+ * to `/api/orders`; opening it counts a view, ordering counts an order.
+ *
+ * The catalog's fictional demo vendors have no server record; for them the
+ * page lists their catalog pieces and links to `/catalog/:id`.
+ */
+
 const CSS = `
-.st {
-  min-height: 100dvh;
-  background: var(--bg);
-  color: var(--text);
-  padding-bottom: var(--s16);
-}
-.st__top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-top: var(--s6); }
-.st__crumb {
-  display: inline-flex; align-items: center; gap: var(--s2);
-  min-height: var(--tap);
-  color: var(--text-muted); text-decoration: none;
-  font-size: var(--step--1); font-weight: 500;
-}
-.st__badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--radius-full); box-shadow: inset 0 0 0 1px var(--hairline); font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
-.st__badge i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.sp { min-height: 100dvh; background: var(--bg); padding-bottom: var(--s24); }
+.sp__band { height: 180px; }
+@media (min-width: 900px) { .sp__band { height: 240px; } }
+.sp__head { display: grid; gap: var(--s5); margin-top: -64px; }
+.sp__mark { width: 112px; height: 112px; border-radius: 28px; display: grid; place-items: center; font-family: var(--font-mono); font-size: 22px; font-weight: 600; box-shadow: 0 0 0 6px var(--bg), var(--shadow-sm); object-fit: cover; background: var(--bg-raised); }
+.sp__name { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(2.2rem, 1.4rem + 3.6vw, 4.2rem); line-height: 1; letter-spacing: -0.035em; color: var(--text-strong); overflow-wrap: anywhere; }
+.sp__tagline { margin: 0; max-width: 52ch; font-size: var(--step-1); line-height: 1.5; color: var(--text-muted); }
+.sp__meta { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; font-size: var(--step--1); color: var(--text-muted); }
+.sp__meta a { color: var(--text-strong); text-decoration: none; font-weight: 600; }
+.sp__about { max-width: 64ch; color: var(--text); line-height: 1.6; white-space: pre-line; margin: 0; }
+.sp__tools { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px; margin: var(--s12) 0 var(--s6); }
+.sp__tools::-webkit-scrollbar { display: none; }
+.sp__chip { flex: 0 0 auto; min-height: 38px; padding: 0 var(--s4); border-radius: var(--radius-full); border: 1px solid var(--hairline); background: var(--bg-raised); color: var(--text-muted); font: inherit; font-size: var(--step--1); cursor: pointer; }
+.sp__chip[aria-pressed='true'] { background: var(--text-strong); color: var(--bg); border-color: var(--text-strong); }
+.sp__grid { display: grid; gap: var(--s5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.sp-card { display: grid; gap: var(--s3); text-align: left; padding: 6px 6px var(--s4); border: 0; border-radius: calc(var(--radius-xl) + 6px); background: var(--bg-raised); box-shadow: inset 0 0 0 1px var(--hairline); cursor: pointer; font: inherit; color: inherit; text-decoration: none; transition: transform var(--d-base) var(--ease), box-shadow var(--d-base) var(--ease); }
+.sp-card:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-md); }
+.sp-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sp-card__img { aspect-ratio: 1; border-radius: var(--radius-xl); overflow: hidden; background: var(--bg-sunken); position: relative; }
+.sp-card__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-card__3d { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--bg-raised) 90%, transparent); font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--text-strong); }
+.sp-card__text { display: grid; gap: 4px; padding: 0 var(--s3); }
+.sp-card__name { font-weight: 600; color: var(--text-strong); }
+.sp-card__price { font-family: var(--font-mono); font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.sp-empty { padding: var(--s16) 0; text-align: center; color: var(--text-muted); }
 
-/* ---- hero -------------------------------------------------------------- */
-.st__hero { display: grid; gap: var(--s10); grid-template-columns: minmax(0, 1fr); align-items: center; padding-block: var(--s12) var(--s16); }
-@media (min-width: 980px) { .st__hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: var(--s12); padding-block: var(--s16) var(--s24); } }
-.st__intro { display: grid; gap: var(--s6); min-width: 0; }
-.st__eyebrow { display: flex; align-items: center; gap: var(--s3); font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--accent-ink); }
-.st__mono {
-  display: grid; place-items: center; flex: 0 0 auto;
-  width: 44px; height: 44px;
-  background: var(--accent); color: var(--bg);
-  font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
-}
-.st__name {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: clamp(2.8rem, 1.6rem + 5.4vw, 5.8rem);
-  line-height: 0.98;
-  letter-spacing: -0.035em;
-  color: var(--text-strong);
-  overflow-wrap: anywhere;
-}
-.st__tagline { font-size: var(--step-1); line-height: 1.5; color: var(--text-muted); max-width: 38ch; margin: 0; }
-.st__ctas { display: flex; flex-wrap: wrap; gap: var(--s3); }
-.st__stats { display: flex; flex-wrap: wrap; gap: var(--s4) var(--s10); padding-top: var(--s6); border-top: 1px solid var(--hairline); margin: 0; }
-.st__stat { display: grid; gap: 4px; }
-.st__stat dt { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--text-muted); }
-.st__stat dd { margin: 0; font-family: var(--font-display); font-size: var(--step-3); line-height: 1; color: var(--text-strong); font-variant-numeric: lining-nums tabular-nums; }
-
-.st__stage { position: relative; }
-.st__plate {
-  position: relative;
-  aspect-ratio: 5 / 4;
-  overflow: hidden;
-  background: radial-gradient(110% 80% at 50% 25%, color-mix(in srgb, var(--bg) 70%, #fff) 0%, var(--bg-sunken) 75%);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-}
-.st__plate > div { position: absolute; inset: 0; }
-.st__caption {
-  position: absolute; left: var(--s4); right: var(--s4); bottom: var(--s4);
-  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4);
-  padding: var(--s3) var(--s3) var(--s3) var(--s5);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-}
-.st__capLabel { font-family: var(--font-mono); font-size: 10px; letter-spacing: var(--tracking-mono); text-transform: uppercase; color: var(--accent-ink); }
-.st__capName { font-family: var(--font-display); font-size: var(--step-1); color: var(--text-strong); line-height: 1.2; }
-.st__capPrice { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.st__capGo {
-  display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
-  min-height: var(--tap); padding: 0 var(--s4);
-  background: var(--accent); color: var(--bg);
-  text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap;
-}
-.st__hint { position: absolute; top: var(--s4); left: var(--s4); padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 80%, transparent); font-size: 11.5px; color: var(--text-muted); pointer-events: none; }
-@media (max-width: 560px) {
-  .st__caption { left: var(--s2); right: var(--s2); bottom: var(--s2); padding-left: var(--s4); }
-  .st__capGo span { display: none; }
-}
-
-/* ---- collection -------------------------------------------------------- */
-.st__section { display: grid; gap: var(--s6); }
-.st__secHead { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
-.st__h2 { font-family: var(--font-display); font-weight: 500; font-size: var(--step-3); line-height: 1.05; letter-spacing: -0.02em; color: var(--text-strong); }
-.st__tools { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; justify-content: space-between; }
-.st__rail { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; margin: 0; padding: 2px; list-style: none; min-width: 0; flex: 1 1 auto; }
-.st__rail::-webkit-scrollbar { display: none; }
-.st__chip {
-  flex: 0 0 auto;
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 40px;
-  padding: 0 var(--s4);
-  border: 0;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--text);
-  font-family: var(--font-ui); font-size: var(--step--1); font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--d-fast) var(--ease), background-color var(--d-fast) var(--ease), transform var(--d-fast) var(--ease);
-}
-.st__chip span { font-family: var(--font-mono); font-size: 10.5px; opacity: 0.65; }
-.st__chip:active { transform: scale(0.97); }
-.st__chip[aria-pressed='true'] { background: var(--accent); color: var(--bg); box-shadow: none; }
-.st__sort {
-  min-height: 40px; padding: 0 var(--s8) 0 var(--s4);
-  border: 0; background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--hairline);
-  color: var(--text-strong); font: inherit; font-size: 14px;
-}
-
-/* ---- how it works ------------------------------------------------------ */
-.st__steps { display: grid; gap: var(--s4); grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; counter-reset: st; }
-@media (min-width: 820px) { .st__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.st__step { display: grid; gap: var(--s3); padding: var(--s6); background: var(--bg-sunken); box-shadow: inset 0 0 0 1px var(--hairline); }
-.st__step::before { counter-increment: st; content: '0' counter(st); font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--tracking-mono); color: var(--accent-ink); }
-.st__stepTitle { font-family: var(--font-display); font-size: var(--step-1); color: var(--text-strong); }
-.st__stepBody { font-size: var(--step--1); line-height: 1.55; color: var(--text-muted); margin: 0; }
-
-/* ---- footer ------------------------------------------------------------ */
-.st__foot { display: grid; gap: var(--s8); padding: var(--s12) var(--s6); background: var(--text-strong); color: var(--bg); }
-@media (min-width: 820px) { .st__foot { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: end; padding: var(--s16) var(--s12); } }
-.st__footName { font-family: var(--font-display); font-size: var(--step-4); line-height: 1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.st__footMeta { display: grid; gap: var(--s3); justify-items: start; font-size: var(--step--1); opacity: 0.8; }
-.st__footCta { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s6); background: var(--accent); color: var(--bg); text-decoration: none; font-weight: 600; font-size: var(--step--1); }
-.st__fine { margin-top: var(--s6); font-size: 12px; color: var(--text-muted); text-align: center; }
-
-@media (hover: hover) and (pointer: fine) {
-  .st__crumb:hover { color: var(--text-strong); }
-  .st__chip:hover:not([aria-pressed='true']) { background: var(--bg-sunken); }
-  .st__capGo:hover, .st__footCta:hover { filter: brightness(1.06); }
-}
-@media (prefers-reduced-motion: reduce) { .st__chip { transition: none; } }
+.sp-sheet { position: fixed; inset: 0; z-index: 80; display: grid; place-items: end center; background: color-mix(in srgb, #1b120d 45%, transparent); }
+@media (min-width: 900px) { .sp-sheet { place-items: center; padding: var(--s8); } }
+.sp-sheet__card { width: min(1040px, 100%); max-height: 92dvh; overflow: auto; background: var(--bg); border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-lg); display: grid; }
+@media (min-width: 900px) { .sp-sheet__card { border-radius: var(--radius-xl); grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
+.sp-sheet__stage { position: relative; aspect-ratio: 1; background: var(--bg-sunken); min-height: 280px; }
+.sp-sheet__stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-sheet__thumbs { position: absolute; left: var(--s3); bottom: var(--s3); display: flex; gap: 6px; }
+.sp-sheet__thumbs button { width: 44px; height: 44px; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid transparent; cursor: pointer; background: var(--bg-raised); }
+.sp-sheet__thumbs button[aria-pressed='true'] { border-color: var(--text-strong); }
+.sp-sheet__thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.sp-sheet__body { padding: var(--s8); display: grid; gap: var(--s4); align-content: start; }
+.sp-sheet__close { justify-self: end; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--bg-sunken); cursor: pointer; display: grid; place-items: center; color: var(--text-strong); }
+.sp-sheet__name { margin: 0; font-family: var(--font-display); font-size: var(--step-3); font-weight: 600; letter-spacing: -0.02em; color: var(--text-strong); line-height: 1.1; }
+.sp-sheet__price { font-family: var(--font-mono); font-size: var(--step-1); color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.sp-sheet__desc { margin: 0; color: var(--text); line-height: 1.6; white-space: pre-line; }
+.sp-spec { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--s4); margin: 0; font-size: var(--step--1); }
+.sp-spec dt { color: var(--text-muted); }
+.sp-spec dd { margin: 0; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.sp-form { display: grid; gap: var(--s3); padding-top: var(--s4); border-top: 1px solid var(--hairline); }
+.sp-form__row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s3); }
+.sp-input { min-height: 44px; padding: 0 var(--s3); border-radius: var(--radius-lg); border: 1px solid var(--hairline); background: var(--bg-raised); color: var(--text-strong); font: inherit; }
+textarea.sp-input { min-height: 72px; padding-block: var(--s2); resize: vertical; }
+.sp-btn { min-height: 48px; padding: 0 var(--s6); border-radius: var(--radius-full); border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.sp-btn:disabled { opacity: 0.6; cursor: default; }
+.sp-ok { padding: var(--s4); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--ok) 12%, var(--bg-raised)); color: var(--text-strong); }
+.sp-err { color: var(--err); font-size: var(--step--1); margin: 0; }
 `
 
-/** Hex + 0–1 alpha as an 8-digit hex, for the hairline overrides. */
-function alpha(hex: string, value: number): string {
-  const byte = Math.round(Math.min(Math.max(value, 0), 1) * 255)
-    .toString(16)
-    .padStart(2, '0')
-  return `${hex}${byte}`
+/** White or ink text on a brand colour, whichever reads better. */
+function onColor(hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16)
+  if (!Number.isFinite(n)) return '#fff'
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.38 ? '#2A1D16' : '#FFFFFF'
 }
 
-function isLight(hex: string): boolean {
-  const n = parseInt(hex.slice(1), 16)
-  const r = (n >> 16) & 255
-  const g = (n >> 8) & 255
-  const b = n & 255
-  return (r * 299 + g * 587 + b * 114) / 1000 > 140
-}
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('') || 'FS'
 
-type StoreSort = 'featured' | 'placements' | 'priceAsc' | 'priceDesc' | 'newest'
-const SORTS: StoreSort[] = ['featured', 'placements', 'priceAsc', 'priceDesc', 'newest']
+/* ------------------------------------------------------------ the sheet */
 
-function sortProducts(list: Product[], sort: StoreSort): Product[] {
-  const out = [...list]
-  switch (sort) {
-    case 'placements':
-      return out.sort((a, b) => b.placements - a.placements)
-    case 'priceAsc':
-      return out.sort((a, b) => a.priceUzs - b.priceUzs)
-    case 'priceDesc':
-      return out.sort((a, b) => b.priceUzs - a.priceUzs)
-    case 'newest':
-      return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    default:
-      return out.sort((a, b) => Number(b.featured) - Number(a.featured) || b.placements - a.placements)
-  }
-}
-
-export function StorePage() {
-  const { slug } = useParams()
+function ProductSheet({ product, color, ink, onClose }: { product: PublicStoreProduct; color: string; ink: string; onClose: () => void }) {
   const { t } = useTranslation()
-  const count = useCount()
   const money = useMoney()
   const reduced = useReducedMotion()
-  const [category, setCategory] = useState<ProductCategory | 'all'>('all')
-  const [sort, setSort] = useState<StoreSort>('featured')
-  const [saved] = useSavedBranding()
-  const [stageHover, setStageHover] = useState(false)
+  const user = useSession((s) => s.user)
+  const [shot, setShot] = useState<'3d' | number>(product.modelUrl ? '3d' : 0)
+  const [qty, setQty] = useState(1)
+  const [phone, setPhone] = useState('')
+  const [note, setNote] = useState('')
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle')
+  const [error, setError] = useState<string | null>(null)
 
-  const store = useMemo(() => getStore(slug), [slug])
-  const products = store?.products ?? []
+  useEffect(() => {
+    trackEvent('view', product.id)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
+    }
+  }, [product.id, onClose])
 
-  const visible = useMemo(
-    () => sortProducts(category === 'all' ? products : products.filter((p) => p.category === category), sort),
-    [products, category, sort],
+  async function order(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setState('sending')
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: [{ productId: product.id, qty }],
+          contact: { phone: phone.trim() },
+          note: note.trim(),
+        }),
+      })
+      const body = (await res.json().catch(() => ({}))) as Record<string, unknown>
+      if (!res.ok) throw new ApiError(res.status, body)
+      trackEvent('order', product.id, qty)
+      setState('done')
+    } catch (err) {
+      setState('idle')
+      if (err instanceof ApiError && err.code === 'signup_required') {
+        handlePaywallError({ status: 401, code: 'signup_required' })
+        return
+      }
+      setError(t('business.store.orderFailed'))
+    }
+  }
+
+  const d = product.dimensions
+  return (
+    <motion.div
+      className="sp-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sp-sheet-name"
+      initial={reduced ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.div
+        className="sp-sheet__card"
+        initial={reduced ? false : { y: 24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        exit={reduced ? { opacity: 0 } : { y: 16, opacity: 0 }}
+        transition={{ duration: reduced ? 0 : 0.4, ease: EASE }}
+      >
+        <div className="sp-sheet__stage">
+          {shot === '3d' && product.modelUrl ? (
+            <Suspense fallback={null}>
+              <ProductViewer
+                src={product.modelUrl}
+                sizeCm={{ w: product.dimensions.widthCm, d: product.dimensions.depthCm, h: product.dimensions.heightCm }}
+                model={STAND_IN[product.category] ?? 'armchair'}
+                palette={NEUTRAL_PALETTE}
+                interactive
+                spin={!reduced}
+                spinSpeed={0.22}
+                style={{ width: '100%', height: '100%' }}
+                label={t('business.model.previewLabel', { name: product.name })}
+                fallback={product.imageUrl ? <img src={product.imageUrl} alt="" /> : undefined}
+              />
+            </Suspense>
+          ) : product.images[typeof shot === 'number' ? shot : 0] ? (
+            <img src={product.images[typeof shot === 'number' ? shot : 0]} alt={product.name} />
+          ) : null}
+          {(product.images.length > 1 || product.modelUrl) && (
+            <div className="sp-sheet__thumbs">
+              {product.modelUrl && (
+                <button type="button" aria-pressed={shot === '3d'} onClick={() => setShot('3d')} aria-label={t('business.store.view3d')} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 600 }}>
+                  3D
+                </button>
+              )}
+              {product.images.map((url, i) => (
+                <button key={url} type="button" aria-pressed={shot === i} onClick={() => setShot(i)} aria-label={t('business.products.photos.alt', { n: i + 1 })}>
+                  <img src={url} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="sp-sheet__body">
+          <button type="button" className="sp-sheet__close" onClick={onClose} aria-label={t('business.products.close')}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+            </svg>
+          </button>
+          <h2 id="sp-sheet-name" className="sp-sheet__name">
+            {product.name}
+          </h2>
+          <span className="sp-sheet__price">{money.price(product.priceUzs)}</span>
+          {product.description && <p className="sp-sheet__desc">{product.description}</p>}
+          <dl className="sp-spec">
+            <dt>{t('business.products.fields.dimensions')}</dt>
+            <dd>
+              {d.widthCm} × {d.depthCm} × {d.heightCm} {t('business.products.cm')}
+            </dd>
+            <dt>{t('business.products.fields.category')}</dt>
+            <dd>{t(`catalog.categories.${product.category}`)}</dd>
+            <dt>{t('business.store.availability')}</dt>
+            <dd>{product.inStock ? t('business.store.inStock', { count: product.stock }) : t('business.store.leadTime', { count: product.leadTimeDays })}</dd>
+          </dl>
+          {product.modelDemo && product.modelUrl && <p className="sp-err" style={{ color: 'var(--text-muted)' }}>{t('business.store.demoModel')}</p>}
+
+          {state === 'done' ? (
+            <p className="sp-ok" role="status">
+              {t('business.store.orderSent')}
+            </p>
+          ) : (
+            <form className="sp-form" onSubmit={order}>
+              <div className="sp-form__row">
+                <label style={{ display: 'grid', gap: 4 }}>
+                  <span className="sp-spec" style={{ display: 'block' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>{t('business.store.qty')}</span>
+                  </span>
+                  <input className="sp-input" type="number" min={1} max={99} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(99, Number(e.target.value) || 1)))} />
+                </label>
+                <label style={{ display: 'grid', gap: 4 }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: 'var(--step--1)' }}>{t('business.store.phone')}</span>
+                  <input className="sp-input" type="tel" inputMode="tel" placeholder="+998 90 123 45 67" value={phone} maxLength={40} onChange={(e) => setPhone(e.target.value)} />
+                </label>
+              </div>
+              <textarea className="sp-input" placeholder={t('business.store.notePlaceholder')} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} aria-label={t('business.store.notePlaceholder')} />
+              {error && (
+                <p className="sp-err" role="alert">
+                  {error}
+                </p>
+              )}
+              <button type="submit" className="sp-btn" style={{ background: color, color: ink }} disabled={state === 'sending'}>
+                {user ? t('business.store.order', { total: money.price(product.priceUzs * qty) }) : t('business.store.orderSignup')}
+              </button>
+              <span style={{ fontSize: 'var(--step--1)', color: 'var(--text-muted)' }}>{t('business.store.orderNote')}</span>
+            </form>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
   )
+}
 
-  if (!store) {
+/* ------------------------------------------------------------------ page */
+
+export function StorePage() {
+  const { slug = '' } = useParams()
+  const { t } = useTranslation()
+  const money = useMoney()
+  const reduced = useReducedMotion()
+  const { data, error, loading } = useFetch(() => bizApi.store(slug), [slug])
+  const demo = useMemo(() => (error?.status === 404 ? getStore(slug) : null), [error, slug])
+  const [category, setCategory] = useState<ProductCategory | 'all'>('all')
+  const [open, setOpen] = useState<PublicStoreProduct | null>(null)
+  const close = useCallback(() => setOpen(null), [])
+
+  const products = data?.products ?? []
+  const present = useMemo(() => CATEGORIES.filter((c) => products.some((p) => p.category === c)), [products])
+  const shown = category === 'all' ? products : products.filter((p) => p.category === category)
+
+  if (loading && !data) {
     return (
-      <div className="fs-container" style={{ paddingBlock: 'var(--s24)', display: 'grid', gap: 'var(--s6)', justifyItems: 'start' }}>
-        <span className="fs-label">404</span>
-        <h1 className="fs-display">{t('business.store.missing')}</h1>
-        <p style={{ color: 'var(--text-muted)', maxWidth: '48ch', margin: 0 }}>{t('business.store.missingBody')}</p>
-        <CtaLink to="/catalog">{t('catalog.detail.back')}</CtaLink>
+      <div className="sp" style={{ display: 'grid', placeItems: 'center' }}>
+        <BusinessChromeStyles />
+        <style href="fs-store-page" precedence="medium">
+          {CSS}
+        </style>
+        <span className="biz-spin" aria-hidden="true" />
       </div>
     )
   }
 
-  // The vendor's saved branding (this browser) wins over the typed record.
-  const branding = saved.slug === store.branding.slug ? saved : store.branding
-  const { profile } = store
-  const { colors } = branding
-  const soft = branding.corner === 'soft'
-  const radius = (px: number) => (soft ? `${px}px` : '3px')
-  const light = isLight(colors.paper)
+  // A fictional demo vendor from the static catalog.
+  if (!data && demo) {
+    return (
+      <div className="sp">
+        <style href="fs-store-page" precedence="medium">
+          {CSS}
+        </style>
+        <Seo title={`${demo.name} — ${t('brand.name')}`} description={t('business.store.demoVendor')} path={`/store/${slug}`} />
+        <div className="sp__band" style={{ background: 'linear-gradient(135deg, var(--clay-300), var(--bg-sunken))' }} />
+        <div className="fs-container">
+          <div className="sp__head">
+            <span className="sp__mark" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }} aria-hidden="true">
+              {initials(demo.name)}
+            </span>
+            <h1 className="sp__name">{demo.name}</h1>
+            <p className="sp__tagline">{t('business.store.demoVendor')}</p>
+          </div>
+          <div className="sp__grid" style={{ marginTop: 'var(--s12)' }}>
+            {demo.products.map((p) => (
+              <Link key={p.id} className="sp-card" to={`/catalog/${p.slug}`}>
+                <span className="sp-card__img">{p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" />}</span>
+                <span className="sp-card__text">
+                  <span className="sp-card__name">{t(`catalog.products.${p.nameKey}.name`)}</span>
+                  <span className="sp-card__price">{money.price(p.priceUzs)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
 
-  /* The vendor's palette, injected as token overrides. Everything inside —
-     cards, pills, dimension lines — re-themes from these without new rules. */
-  const theme = {
-    colorScheme: light ? 'light' : 'dark',
-    '--bg': colors.paper,
-    '--bg-raised': light ? `color-mix(in srgb, ${colors.paper} 55%, #fff)` : colors.paper,
-    '--bg-sunken': alpha(colors.ink, 0.05),
-    '--bg-hover': alpha(colors.ink, 0.08),
-    '--bg-inverse': colors.ink,
-    '--text': alpha(colors.ink, 0.86),
-    '--text-strong': colors.ink,
-    '--text-muted': alpha(colors.ink, 0.62),
-    '--text-faint': alpha(colors.ink, 0.42),
-    '--text-inverse': colors.paper,
-    '--border': alpha(colors.ink, 0.14),
-    '--border-strong': alpha(colors.ink, 0.24),
-    '--hairline': alpha(colors.ink, 0.12),
-    '--accent': colors.accent,
-    '--accent-ink': colors.accentInk,
-    '--on-accent': colors.paper,
-    '--focus': colors.accentInk,
-    '--selection': alpha(colors.accent, 0.2),
-    '--inset-hi': light ? 'inset 0 1px 0 rgba(255,255,255,0.7)' : `inset 0 1px 0 ${alpha(colors.ink, 0.08)}`,
-    // A self-reference here would be a cycle (and void the font), so the
-    // serif choice simply inherits the global display face.
-    ...(branding.typeface === 'sans' ? { '--font-display': 'var(--font-ui)' } : {}),
-  } as CSSProperties
+  if (!data) {
+    return (
+      <div className="sp">
+        <style href="fs-store-page" precedence="medium">
+          {CSS}
+        </style>
+        <Seo title={`${t('business.store.notFound')} — ${t('brand.name')}`} description={t('business.store.notFoundBody')} path={`/store/${slug}`} noindex />
+        <div className="fs-container sp-empty">
+          <h1 className="sp__name" style={{ fontSize: 'var(--step-4)' }}>
+            {t('business.store.notFound')}
+          </h1>
+          <p>{t('business.store.notFoundBody')}</p>
+          <Link to="/catalog">{t('business.store.toCatalog')}</Link>
+        </div>
+      </div>
+    )
+  }
 
-  const available = CATEGORIES.filter((item) => products.some((product) => product.category === item))
-  const placements = products.reduce((total, product) => total + product.placements, 0)
-  const hero = [...products].sort((a, b) => b.placements - a.placements)[0]
-  const heroName = hero ? t(`catalog.products.${hero.nameKey}.name`) : ''
-  const heroPalette = hero ? { ...hero.palette, accent: colors.accent } : null
-
-  const rise = (delay = 0) => ({
-    initial: reduced ? false : ({ opacity: 0, y: 16 } as const),
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: reduced ? 0 : 0.7, ease: EASE, delay: reduced ? 0 : delay },
-  })
+  const { store } = data
+  const color = store.brandColor || '#C6552F'
+  const ink = onColor(color)
 
   return (
-    <div className="st" style={theme}>
-      <style href="fs-biz-store" precedence="medium">
+    <div className="sp">
+      <style href="fs-store-page" precedence="medium">
         {CSS}
       </style>
-      <CatalogChromeStyles />
-      <ProductGridStyles />
+      <Seo title={`${store.name} — ${t('brand.name')}`} description={store.tagline || t('business.store.metaDescription', { name: store.name })} path={`/store/${store.slug}`} image={products[0]?.imageUrl ?? undefined} />
 
-      <Seo
-        title={`${branding.displayName} — ${t('business.store.metaSuffix')}`}
-        description={branding.tagline}
-        path={`/store/${branding.slug}`}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'FurnitureStore',
-          name: branding.displayName,
-          description: branding.tagline,
-          address: { '@type': 'PostalAddress', addressLocality: profile.city, addressCountry: 'UZ' },
-        }}
-      />
-
+      <div className="sp__band" style={{ background: `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 55%, #F6F1E9))` }} />
       <div className="fs-container">
-        <div className="st__top">
-          <Link className="st__crumb" to="/catalog">
-            <span aria-hidden="true">←</span>
-            {t('business.store.allMakers')}
-          </Link>
-          <span className="st__badge" style={{ borderRadius: radius(999) }}>
-            <i aria-hidden="true" />
-            {t('business.store.verified')}
-          </span>
-        </div>
-
-        <section className="st__hero" aria-label={branding.displayName}>
-          <div className="st__intro">
-            <motion.div className="st__eyebrow" {...rise(0)}>
-              <span className="st__mono" aria-hidden="true" style={{ borderRadius: radius(13) }}>
-                {branding.monogram}
-              </span>
-              <span>
-                {t('business.store.eyebrow')} · {profile.city}
-              </span>
-            </motion.div>
-            <TextReveal
-              as="h1"
-              text={branding.displayName}
-              className="st__name"
-              delay={0.05}
-              duration={0.6}
-              stagger={0.045}
-            />
-            <motion.p className="st__tagline" {...rise(0.12)}>
-              {branding.tagline}
-            </motion.p>
-            <motion.div className="st__ctas" {...rise(0.18)}>
-              <CtaLink to={`/contact?store=${encodeURIComponent(branding.slug)}`} glyph="→">
-                {t('business.store.contact')}
-              </CtaLink>
-              <CtaLink to="/app/capture" quiet glyph="◎">
-                {t('business.store.placeCta')}
-              </CtaLink>
-            </motion.div>
-            <motion.dl className="st__stats" {...rise(0.24)}>
-              <div className="st__stat">
-                <dt>{t('business.store.facts.pieces')}</dt>
-                <dd>{count(products.length)}</dd>
-              </div>
-              <div className="st__stat">
-                <dt>{t('business.store.facts.placements')}</dt>
-                <dd>{count(placements)}</dd>
-              </div>
-              <div className="st__stat">
-                <dt>{t('business.store.since')}</dt>
-                <dd>{profile.memberSince.slice(0, 4)}</dd>
-              </div>
-            </motion.dl>
-          </div>
-
-          {hero && heroPalette && (
-            <motion.figure
-              className="st__stage"
-              style={{ margin: 0 }}
-              initial={reduced ? false : { opacity: 0, scale: 0.97 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: reduced ? 0 : 0.9, ease: EASE, delay: reduced ? 0 : 0.1 }}
-              onMouseEnter={() => setStageHover(true)}
-              onMouseLeave={() => setStageHover(false)}
-            >
-              <div className="st__plate" style={{ borderRadius: radius(28) }}>
-                <ViewportGate>
-                  <Suspense fallback={null}>
-                    <ProductViewer
-                      model={hero.model}
-                      palette={heroPalette}
-                      spin={!stageHover}
-                      spinSpeed={0.22}
-                      interactive
-                      shadows
-                      style={{ width: '100%', height: '100%' }}
-                      label={heroName}
-                    />
-                  </Suspense>
-                </ViewportGate>
-                <span className="st__hint" aria-hidden="true">
-                  {t('catalog.detail.rotateHint')}
-                </span>
-              </div>
-              <figcaption className="st__caption" style={{ borderRadius: radius(18) }}>
-                <span style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                  <span className="st__capLabel">{t('business.store.mostPlaced')}</span>
-                  <span className="st__capName">{heroName}</span>
-                  <span className="st__capPrice">{money.price(hero.priceUzs)}</span>
-                </span>
-                <Link className="st__capGo" to={`/catalog/${hero.slug}`} style={{ borderRadius: radius(999) }}>
-                  <span>{t('business.store.open')}</span>→
-                </Link>
-              </figcaption>
-            </motion.figure>
-          )}
-        </section>
-
-        <section className="st__section" aria-labelledby="st-collection">
-          <div className="st__secHead">
-            <h2 className="st__h2" id="st-collection">
-              {t('business.store.collection')}
-            </h2>
-            <span className="st__badge" style={{ borderRadius: radius(999) }} aria-live="polite">
-              {t('business.store.showing', { n: visible.length, total: products.length })}
+        <motion.div className="sp__head" initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.5, ease: EASE }}>
+          {store.logoUrl ? (
+            <img className="sp__mark" src={store.logoUrl} alt={store.name} />
+          ) : (
+            <span className="sp__mark" style={{ background: color, color: ink }} aria-hidden="true">
+              {initials(store.name)}
             </span>
+          )}
+          <h1 className="sp__name">{store.name}</h1>
+          {store.tagline && <p className="sp__tagline">{store.tagline}</p>}
+          <div className="sp__meta">
+            {store.city && <span>{store.city}</span>}
+            {store.phone && (
+              <a href={`tel:${store.phone.replace(/[^\d+]/g, '')}`} style={{ color: 'var(--text-strong)' }}>
+                {store.phone}
+              </a>
+            )}
+            <span>{t('business.store.pieces', { count: products.length })}</span>
           </div>
+          {store.about && <p className="sp__about">{store.about}</p>}
+        </motion.div>
 
-          <div className="st__tools">
-            <ul className="st__rail" aria-label={t('catalog.filters.category')}>
-              <li>
-                <button
-                  type="button"
-                  className="st__chip"
-                  style={{ borderRadius: radius(999) }}
-                  aria-pressed={category === 'all'}
-                  onClick={() => setCategory('all')}
-                >
-                  {t('catalog.filters.all')} <span>{products.length}</span>
-                </button>
-              </li>
-              {available.map((item) => (
-                <li key={item}>
-                  <button
-                    type="button"
-                    className="st__chip"
-                    style={{ borderRadius: radius(999) }}
-                    aria-pressed={category === item}
-                    onClick={() => setCategory(item)}
-                  >
-                    {t(`catalog.categories.${item}`)}{' '}
-                    <span>{products.filter((p) => p.category === item).length}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <select
-              className="st__sort"
-              style={{ borderRadius: radius(12) }}
-              aria-label={t('catalog.filters.sort')}
-              value={sort}
-              onChange={(event) => setSort(event.target.value as StoreSort)}
-            >
-              {SORTS.map((option) => (
-                <option key={option} value={option}>
-                  {t(`catalog.sort.${option}`)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <ProductGrid
-            products={visible}
-            accentOverride={colors.accent}
-            animated
-            onReset={() => setCategory('all')}
-          />
-        </section>
-
-        <section className="st__section" style={{ marginTop: 'var(--s24)' }} aria-labelledby="st-how">
-          <h2 className="st__h2" id="st-how">
-            {t('business.store.how.title')}
-          </h2>
-          <ol className="st__steps">
-            {(['pick', 'place', 'talk'] as const).map((step) => (
-              <li className="st__step" key={step} style={{ borderRadius: radius(22) }}>
-                <span className="st__stepTitle">{t(`business.store.how.${step}.title`)}</span>
-                <p className="st__stepBody">{t(`business.store.how.${step}.body`, { name: branding.displayName })}</p>
-              </li>
+        {present.length > 1 && (
+          <div className="sp__tools" role="group" aria-label={t('business.store.filter')}>
+            <button type="button" className="sp__chip" aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
+              {t('business.products.all')}
+            </button>
+            {present.map((c) => (
+              <button key={c} type="button" className="sp__chip" aria-pressed={category === c} onClick={() => setCategory(c)}>
+                {t(`catalog.categories.${c}`)}
+              </button>
             ))}
-          </ol>
-        </section>
-
-        <footer style={{ marginTop: 'var(--s16)' }}>
-          <div className="st__foot" style={{ borderRadius: radius(28) }}>
-            <div style={{ display: 'grid', gap: 'var(--s4)' }}>
-              <span className="st__mono" aria-hidden="true" style={{ borderRadius: radius(13), color: colors.paper }}>
-                {branding.monogram}
-              </span>
-              <p className="st__footName" style={{ margin: 0 }}>
-                {branding.displayName}
-              </p>
-            </div>
-            <div className="st__footMeta">
-              <span>
-                {profile.city} · {t('business.store.since')} {profile.memberSince.slice(0, 4)}
-              </span>
-              <Link
-                className="st__footCta"
-                to={`/contact?store=${encodeURIComponent(branding.slug)}`}
-                style={{ borderRadius: radius(999) }}
-              >
-                {t('business.store.contact')} →
-              </Link>
-            </div>
           </div>
-          <p className="st__fine">{t('business.store.demoData')}</p>
-        </footer>
+        )}
+
+        {shown.length === 0 ? (
+          <p className="sp-empty">{t('business.store.empty')}</p>
+        ) : (
+          <div className="sp__grid" style={{ marginTop: present.length > 1 ? 0 : 'var(--s12)' }}>
+            {shown.map((p) => (
+              <button key={p.id} type="button" className="sp-card" onClick={() => setOpen(p)}>
+                <span className="sp-card__img">
+                  {p.imageUrl && <img src={p.imageUrl} alt="" loading="lazy" />}
+                  {p.modelUrl && <span className="sp-card__3d">3D</span>}
+                </span>
+                <span className="sp-card__text">
+                  <span className="sp-card__name">{p.name}</span>
+                  <span className="sp-card__price">{money.price(p.priceUzs)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+
+      <AnimatePresence>{open && <ProductSheet key={open.id} product={open} color={color} ink={ink} onClose={close} />}</AnimatePresence>
     </div>
   )
 }

@@ -153,7 +153,56 @@ export type RenderImage = {
 
 export type RenderFailure = { angleId: AngleId; error?: string }
 
+/* ------------------------------------------------------ furnish response */
+
+export type TimeOfDay = 'morning' | 'noon' | 'golden' | 'evening' | 'night'
+export type Weather = 'clear' | 'overcast' | 'rain' | 'snow'
+export type LightMood = 'warm' | 'neutral' | 'cool'
+export type Lighting = { timeOfDay: TimeOfDay; weather: Weather; mood: LightMood }
+
+/** One catalog product placed in the photo. Prices come from the server's catalog. */
+export type FurnishProduct = {
+  id: string
+  slug: string
+  name: string
+  category: FurnitureCategory
+  priceUzs: number
+  store: { id: string; name: string }
+  imageUrl: string
+  modelUrl: string | null
+  dimensions: { widthCm: number; depthCm: number; heightCm: number }
+  inStock: boolean
+  placement: string
+  reason: string
+}
+
+/** `POST /api/furnish` and `/api/furnish/:renderId/relight` (server/furnish.js). */
+export type FurnishResponse = {
+  renderId: string
+  /** data URL — PNG/JPEG from the image model, SVG composite in demo mode. */
+  render: string
+  demo: boolean
+  style: string
+  locale: string
+  brief: {
+    room?: DesignBrief['room'] & { roomType?: string; existingFurniture?: string[] }
+    design?: { styleName?: string; summary?: string }
+  }
+  products: FurnishProduct[]
+  totalUzs: number
+  currency: 'UZS'
+  budget: { limitUzs: number; withinBudget: boolean } | null
+  lighting: Lighting
+  usage?: { used: number; total: number; period?: string | null; resetsAt?: string | null }
+  elapsedMs: number
+}
+
+/** What a capture record keeps of a furnish answer (the image lives in `renders`). */
+export type FurnishPayload = Omit<FurnishResponse, 'render' | 'usage'>
+
 export type RenderResponse = {
+  /** Set for single-photo /api/furnish results; the result page switches layout on it. */
+  furnish?: FurnishPayload
   demoMode?: boolean
   style?: string
   brief?: DesignBrief

@@ -5,7 +5,10 @@ import { ButtonLink } from '@/ui/Button'
 import { Reveal, RevealGroup, RevealItem } from '@/ui/Reveal'
 import { DimensionLine } from '@/ui/DimensionLine'
 import { ForBusiness } from '@/pages/landing/ForBusiness'
+import { HowItWorks } from '@/pages/landing/HowItWorks'
 import { Pricing } from '@/pages/landing/Pricing'
+import { Faq } from '@/pages/landing/Faq'
+import { planCopyValues } from '@/pages/landing/plans'
 import { Plinth, PIECE_PALETTES } from './Plinth'
 import { EditorialStyles } from './editorial'
 
@@ -16,7 +19,9 @@ const CSS = `
 @media (min-width: 768px) { .fb-hero { padding-block: var(--s24) var(--s16); } }
 .fb-hero__grid { display: grid; gap: var(--s12); align-items: center; }
 @media (min-width: 960px) { .fb-hero__grid { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--s16); } }
-.fb-hero__title { margin-top: var(--s6); max-width: 13ch; font-size: var(--step-5); font-weight: 400; }
+.fb-hero__title { margin-top: var(--s6); max-width: 13ch; font-size: var(--step-5); }
+:lang(ru) .fb-hero__title { max-width: 15ch; }
+.fb-hero__price { margin-top: var(--s6); font-weight: 500; color: var(--accent-ink); }
 .fb-hero__actions { margin-top: var(--s10); display: flex; flex-wrap: wrap; gap: var(--s3); }
 .fb-dim { position: absolute; left: 14%; right: 14%; top: 17%; z-index: 2; pointer-events: none; }
 
@@ -31,22 +36,23 @@ const CSS = `
 `
 
 /**
- * /for-business — the pitch to furniture stores, given a page of its own so
- * the landing's "for business" CTA and the footer link land somewhere real.
+ * /for-business — the pitch to furniture stores.
  *
- * A sofa on a plinth stands in for the store's own catalogue: the same live
- * 3D a buyer sees. The landing's sections carry the substance; this page adds
- * a proper h1, three plain promises and a direct line to a person.
+ * A sofa on a plinth stands in for the store's own catalog: the same live 3D
+ * a shopper sees. Then three plain promises, the economics (from
+ * server/plans.js), what the store's customers do, the plans, questions and a
+ * direct line to a person.
  */
 export function ForBusinessPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const values = planCopyValues(i18n.language)
   const points = (t('public2.business.points', { returnObjects: true }) as Point[]) ?? []
 
   return (
     <>
       <Seo
         title={t('forBusinessPage.seoTitle')}
-        description={t('forBusinessPage.seoDescription')}
+        description={t('forBusinessPage.seoDescription', values)}
         path="/for-business"
       />
       <EditorialStyles />
@@ -63,9 +69,10 @@ export function ForBusinessPage() {
             <p className="fs-lead" style={{ marginTop: 'var(--s8)', maxWidth: '44ch' }}>
               {t('forBusinessPage.lead')}
             </p>
+            <p className="fb-hero__price">{t('forBusinessPage.priceLine', values)}</p>
             <div className="fb-hero__actions">
               <ButtonLink to="/signup?role=business" size="lg" arrow>
-                {t('nav.signup')}
+                {t('forBusinessPage.signup')}
               </ButtonLink>
               <ButtonLink to="/contact?topic=business" size="lg" variant="secondary">
                 {t('forBusinessPage.cta')}
@@ -110,7 +117,9 @@ export function ForBusinessPage() {
       </section>
 
       <ForBusiness />
+      <HowItWorks />
       <Pricing />
+      <Faq />
 
       <section className="fs-container" style={{ paddingBottom: 'var(--s24)' }}>
         <Reveal className="ed-cta">

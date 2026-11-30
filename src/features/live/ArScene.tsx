@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Matrix4, type Object3D } from 'three'
 
+import { Environment } from '@react-three/drei'
+
 import { palette } from '@/design/theme'
+import { GlbModel } from '@/three/builder/GlbBody'
+import { hdriUrl } from '@/three/furniture/assets'
 import type { LiveModel } from './models'
 
 /**
@@ -19,9 +23,9 @@ import type { LiveModel } from './models'
  * 3. Matrices applied directly (`matrixAutoUpdate = false`), never decomposed
  *    into position/rotation props, so no React update is in the hot path.
  *
- * The geometry is placeholder. `models.ts` says exactly where the real assets
- * plug in; the footprints here are the real dimensions, so a swap changes what
- * you see and not where it sits.
+ * Real catalogue pieces load their .glb (the same file the 3D builder uses),
+ * scaled to the measured size; the placeholder forms hold the same footprint
+ * while it streams in, so nothing shifts when the model lands.
  */
 
 interface Placement {
@@ -163,8 +167,12 @@ export function ArScene({ session, model, onPlacedCount, onTracking }: ArScenePr
 
   return (
     <>
-      <ambientLight intensity={1.1} />
+      <hemisphereLight args={['#ffffff', '#b9ab98', 1.1]} />
       <directionalLight position={[1.4, 3, 1]} intensity={1.6} />
+      {/* Image-based light so leather, wood and fabric read as materials. */}
+      <Suspense fallback={null}>
+        <Environment files={hdriUrl('studio')} environmentIntensity={0.7} />
+      </Suspense>
 
       <mesh ref={reticleRef} matrixAutoUpdate={false} visible={false}>
         <ringGeometry args={[0.07, 0.09, 40]} />
@@ -180,10 +188,36 @@ export function ArScene({ session, model, onPlacedCount, onTracking }: ArScenePr
             else anchorRefs.current.delete(placement.id)
           }}
         >
-          <Placeholder model={placement.model} />
+          <Piece model={placement.model} />
         </group>
       ))}
     </>
+  )
+}
+
+/* ------------------------------------------------------------- the piece */
+
+/** A model that fails to download leaves its placeholder in place. */
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
+}
+
+function Piece({ model }: { model: LiveModel }) {
+  const placeholder = <Placeholder model={model} />
+  if (!model.model) return placeholder
+  const [w, h, d] = model.size
+  return (
+    <ModelBoundary fallback={placeholder}>
+      <Suspense fallback={placeholder}>
+        <GlbModel name={model.model} size={{ w, h, d }} tint={null} />
+      </Suspense>
+    </ModelBoundary>
   )
 }
 

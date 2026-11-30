@@ -1,4 +1,6 @@
 import {
+  Component,
+  Suspense,
   createContext,
   useContext,
   useEffect,
@@ -9,12 +11,19 @@ import {
 } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, OrbitControls, PerspectiveCamera } from '@react-three/drei'
+import { ContactShadows, Environment, OrbitControls, PerspectiveCamera, useGLTF } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 
 import { SceneCanvas, useSceneReducedMotion } from './Canvas'
 import { detectSceneTier, type SceneTier } from './effects/quality'
 import { SoftEnvironment, ToneMapping } from './effects/Studio'
+import {
+  hdriUrl,
+  isRealModelId,
+  realModel,
+  realModelUrl,
+  type RealModelId,
+} from './furniture/assets'
 import { GeoCache } from './furniture/geometry'
 import { disposeMaterialDeep } from './materials/maps'
 import {
@@ -49,36 +58,46 @@ import {
  * One piece of furniture on a turntable — the viewer behind every catalog card
  * and the full-bleed stage on `/catalog/:id`.
  *
- * ## Why there is no glTF here
+ * ## Real models first
  *
- * This repo ships no `.glb` files and none are downloaded, so every product is
- * modelled procedurally from the shared furniture library in
- * `./furniture` — rounded, puffed cushions with analytic normals, tapered
- * splayed legs, lathed ceramics, fluted doors, phyllotaxis foliage — the same
- * vocabulary the hero room and the room builder use. Geometries are cached
- * per viewer and disposed with it, colours are lerped rather than rebuilt (a
- * new material means a shader recompile and a visible hitch), and the light
- * is a baked Lightformer environment plus one key — no HDR download.
+ * A product whose `model` is a real-model id (`./furniture/assets`, the CC0
+ * Poly Haven pieces in `/public/models`) loads that `.glb` — meshopt geometry,
+ * WebP textures, true-to-size in metres — and is framed by its measured
+ * bounding box. `useGLTF` caches per URL, so a grid of cards and the room
+ * builder share one download and one parse per model.
  *
- * ## Where a real model drops in
+ * While the file streams in, and for good if it fails, the code-built
+ * stand-in named by the asset's `fallback` is drawn instead, stretched to the
+ * real piece's bounds so nothing jumps when the model arrives.
  *
- * `src` is already part of the props and is deliberately unused. When the
- * asset pipeline exists, `ProductScene` gains a branch: `src` present ->
- * `useGLTF(src)`, `src` null -> the primitive stand-in below, with the same
- * frame/`spin`/`interactive` behaviour either side. The intended pipeline is
+ * ## Uploaded models
  *
- *   glTF 2.0  ->  Draco (geometry)  ->  Meshopt (vertex/index streams)
- *             ->  KTX2 / Basis UASTC (textures)  ->  .glb
+ * A store's product carries its own `.glb` (`modelUrl`, `/uploads/...`),
+ * outside the registry. Pass it as `src`: the file is loaded the same way,
+ * stood on the plate, centred, and the camera is fitted to its measured
+ * bounding box (scaled to `sizeCm` when the listing gives its dimensions).
+ * Until it arrives, and if it fails, the scene for `model` is drawn instead.
  *
- * decoded with drei's `useGLTF` plus `DRACOLoader`, `MeshoptDecoder` and
- * `KTX2Loader` wired through a shared loading manager, so the decoders are
- * fetched once for the whole grid rather than once per card. Until then the
- * primitives are honest placeholders, not fake screenshots.
+ * ## Code-built stand-ins
+ *
+ * The other keys (`sofa`, `armchair`, … `divider`) are modelled procedurally
+ * from the shared furniture library in `./furniture` — the same vocabulary the
+ * hero room and the room builder use. They remain for the editorial pages and
+ * as the fallbacks above. Geometries are cached per viewer and disposed with
+ * it, and colours are lerped rather than rebuilt (a new material means a
+ * shader recompile and a visible hitch).
+ *
+ * ## Light
+ *
+ * Cards use a baked Lightformer environment plus one key (no download). The
+ * detail stage (`shadows`) lights real models with the CC0 studio HDRI in
+ * `/public/hdri` and adds contact shadows on capable devices.
  */
 
 /* ------------------------------------------------------------------ public */
 
-export type ProductModelKey =
+/** The code-built stand-ins (`./furniture/models`). */
+export type PrimitiveModelKey =
   | 'sofa'
   | 'armchair'
   | 'diningTable'
@@ -95,6 +114,13 @@ export type ProductModelKey =
   | 'paintSet'
   | 'divider'
 
+/**
+ * What a product's `model` field may name: a real `.glb` from
+ * `./furniture/assets` (loaded, textured, true to size) or a code-built
+ * stand-in (used for pieces with no model yet, and by the editorial pages).
+ */
+export type ProductModelKey = PrimitiveModelKey | RealModelId
+
 /** The six colour roles every stand-in model paints itself with. */
 export interface ProductPalette {
   body: string
@@ -105,7 +131,7 @@ export interface ProductPalette {
   neutral: string
 }
 
-export const PRODUCT_MODEL_KEYS: ProductModelKey[] = [
+export const PRODUCT_MODEL_KEYS: PrimitiveModelKey[] = [
   'sofa',
   'armchair',
   'diningTable',
@@ -140,7 +166,7 @@ const FIXED = { leaf: '#5F7052', glow: '#FFF1DA', books: '#ffffff' }
  * Cushions share the frame's fabric (as on a real sofa); throw pillows take
  * the lighter `fabric`, bedding and ceramics the `neutral`.
  */
-function roleSources(model: ProductModelKey): Record<MatKey, ColorRole | null> {
+function roleSources(model: PrimitiveModelKey): Record<MatKey, ColorRole | null> {
   return {
     upholstery: 'body',
     cushion: 'body',
@@ -162,7 +188,7 @@ function roleSources(model: ProductModelKey): Record<MatKey, ColorRole | null> {
   }
 }
 
-function createProductMats(palette: ProductPalette, model: ProductModelKey, tier: SceneTier): FurnitureMats {
+function createProductMats(palette: ProductPalette, model: PrimitiveModelKey, tier: SceneTier): FurnitureMats {
   const src = roleSources(model)
   const col = (key: MatKey, fallback: string) => {
     const role = src[key]
@@ -201,7 +227,7 @@ type ColorMat = THREE.Material & { color: THREE.Color }
 function usePaletteTransition(
   mats: FurnitureMats,
   palette: ProductPalette,
-  model: ProductModelKey,
+  model: PrimitiveModelKey,
   durationMs: number,
 ) {
   const anim = useRef({
@@ -253,7 +279,7 @@ function usePaletteTransition(
 
 type ModelFn = (props: { m: FurnitureMats }) => ReactNode
 
-const MODELS: Record<ProductModelKey, ModelFn> = {
+const MODELS: Record<PrimitiveModelKey, ModelFn> = {
   sofa: ({ m }) => <Sofa m={m} w={2.2} d={0.94} h={0.84} />,
   armchair: ({ m }) => <Armchair m={m} w={0.84} d={0.86} h={0.8} />,
   diningTable: ({ m }) => <DiningTable m={m} w={1.9} d={0.92} h={0.75} />,
@@ -276,7 +302,7 @@ const MODELS: Record<ProductModelKey, ModelFn> = {
 }
 
 /** Camera framing per model, in metres. `target` is the orbit pivot height. */
-const FRAMES: Record<ProductModelKey, { radius: number; height: number; target: number }> = {
+const FRAMES: Record<PrimitiveModelKey, { radius: number; height: number; target: number }> = {
   sofa: { radius: 3.6, height: 1.35, target: 0.45 },
   armchair: { radius: 2.2, height: 1.05, target: 0.42 },
   diningTable: { radius: 3.4, height: 1.5, target: 0.45 },
@@ -298,7 +324,9 @@ const FRAMES: Record<ProductModelKey, { radius: number; height: number; target: 
  * Model bounds in metres: footprint (w x d) and vertical span y0..y1, decor
  * included. Framing is computed from these, never hand-tuned per aspect.
  */
-const BOUNDS: Record<ProductModelKey, { w: number; d: number; y0: number; y1: number }> = {
+type Bounds = { w: number; d: number; y0: number; y1: number }
+
+const BOUNDS: Record<PrimitiveModelKey, Bounds> = {
   sofa: { w: 2.2, d: 0.94, y0: 0, y1: 0.9 },
   armchair: { w: 0.84, d: 0.86, y0: 0, y1: 0.82 },
   diningTable: { w: 1.9, d: 0.92, y0: 0, y1: 1.08 },
@@ -326,8 +354,7 @@ const MARGIN = 1.12
  * horizontal half-extent is half the footprint diagonal, the widest the piece
  * ever gets while spinning. Elevation comes from the per-model FRAMES pitch.
  */
-function fitDistance(model: ProductModelKey, aspect: number, pitch: number): number {
-  const b = BOUNDS[model]
+function fitDistance(b: Bounds, aspect: number, pitch: number): number {
   const rH = Math.hypot(b.w, b.d) / 2
   const hh = Math.max(0.01, (b.y1 - b.y0) / 2)
   const vHalf = THREE.MathUtils.degToRad(FOV / 2)
@@ -343,7 +370,7 @@ function fitDistance(model: ProductModelKey, aspect: number, pitch: number): num
 }
 
 /** Footprint of the soft floor shadow (x, z), metres. */
-const FOOTPRINT: Record<ProductModelKey, [number, number]> = {
+const FOOTPRINT: Record<PrimitiveModelKey, [number, number]> = {
   sofa: [2.4, 1.1],
   armchair: [1.0, 1.0],
   diningTable: [2.1, 1.1],
@@ -479,11 +506,18 @@ function ViewControls({ target, radius }: { target: number; radius: number }) {
 
 /* ----------------------------------------------------------------- lighting */
 
-function Rig({ shadows, tier }: { shadows: boolean; tier: SceneTier }) {
+function Rig({ shadows, tier, hdri }: { shadows: boolean; tier: SceneTier; hdri: boolean }) {
   return (
     <>
       <ToneMapping mode="neutral" exposure={1.0} />
-      <SoftEnvironment mood="studio" intensity={0.85} resolution={tier === 'low' ? 32 : shadows ? 128 : 64} />
+      {hdri ? (
+        // A real softbox studio for textured PBR models on the detail stage.
+        <Suspense fallback={<SoftEnvironment mood="studio" intensity={0.85} resolution={64} />}>
+          <Environment files={hdriUrl('studio')} environmentIntensity={0.9} />
+        </Suspense>
+      ) : (
+        <SoftEnvironment mood="studio" intensity={0.85} resolution={tier === 'low' ? 32 : shadows ? 128 : 64} />
+      )}
       {/* Low hemisphere: the environment does most of the fill now. */}
       <hemisphereLight args={['#F2ECE0', '#3a2a1c', 0.28]} />
       <directionalLight
@@ -520,6 +554,14 @@ export interface ProductSceneProps {
   spinSpeed?: number
   /** Extra yaw applied once, so a grid of cards is not a row of clones. */
   offset?: number
+  /**
+   * An arbitrary `.glb` URL (a store's uploaded or generated model). When
+   * set it is what is shown, auto-framed by its bounding box; `model` and
+   * `palette` only draw the stand-in while it loads or if it fails.
+   */
+  src?: string | null
+  /** Real size of the `src` model, centimetres. Scales the file to true size. */
+  sizeCm?: { w: number; d: number; h: number } | null
 }
 
 interface Kit {
@@ -538,7 +580,20 @@ function useKit(): Kit {
  * The scene only — use it when you already have a `SceneCanvas` open. Most
  * callers want `<ProductViewer>`, which brings its own.
  */
-export function ProductScene({
+export function ProductScene({ src, sizeCm, ...props }: ProductSceneProps) {
+  if (!src) return <RegistryScene {...props} />
+  const standIn = <RegistryScene {...props} />
+  return (
+    <ModelBoundary key={src} fallback={standIn}>
+      <Suspense fallback={standIn}>
+        <UploadedScene {...props} src={src} sizeCm={sizeCm ?? null} />
+      </Suspense>
+    </ModelBoundary>
+  )
+}
+
+/** A product named by `model`: a registry `.glb` or a code-built stand-in. */
+function RegistryScene({
   model: modelProp,
   palette,
   spin = false,
@@ -546,9 +601,14 @@ export function ProductScene({
   shadows = false,
   spinSpeed = 0.34,
   offset = 0,
-}: ProductSceneProps) {
-  const model: ProductModelKey = modelProp in MODELS ? modelProp : 'armchair'
-  const frame = FRAMES[model]
+}: Omit<ProductSceneProps, 'src' | 'sizeCm'>) {
+  const real = isRealModelId(modelProp) ? modelProp : null
+  const spec = real ? realModel(real) : null
+  const model: PrimitiveModelKey = spec
+    ? spec.fallback
+    : modelProp in MODELS
+      ? (modelProp as PrimitiveModelKey)
+      : 'armchair'
   const Model = MODELS[model]
   const tier = useMemo(detectSceneTier, [])
 
@@ -565,17 +625,24 @@ export function ProductScene({
 
   usePaletteTransition(mats, palette, model, 420)
 
+  // A real piece is framed by its measured box; a stand-in by its table entry.
+  const lift = spec?.hangs ? HANG_LIFT : 0
+  const bounds: Bounds = spec
+    ? { w: spec.dims.w / 100, d: spec.dims.d / 100, y0: lift, y1: lift + spec.dims.h / 100 }
+    : BOUNDS[model]
+  const frame = spec ? realFrame(bounds) : FRAMES[model]
+  const footprint: [number, number] = spec ? [bounds.w, bounds.d] : FOOTPRINT[model]
+
   // 22° off-axis: a three-quarter view reads as an object, a head-on view
   // reads as a picture of an object. The camera stays put and `offset` turns
   // the piece instead, so a grid of cards is not a row of identical clones —
   // moving both would cancel out.
   const AZIMUTH = 0.38
   const aspect = useThree((s) => (s.size.height > 0 ? s.size.width / s.size.height : 1))
-  const bounds = BOUNDS[model]
   // Pitch is the per-model look-down angle; the pivot is the bounds' centre.
   const pitch = Math.atan2(frame.height - frame.target, frame.radius)
   const centreY = (bounds.y0 + bounds.y1) / 2
-  const dist = fitDistance(model, aspect, pitch)
+  const dist = fitDistance(bounds, aspect, pitch)
   const camera: V3 = [
     Math.sin(AZIMUTH) * Math.cos(pitch) * dist,
     centreY + Math.sin(pitch) * dist,
@@ -583,17 +650,35 @@ export function ProductScene({
   ]
   const realShadows = shadows && tier === 'high'
 
+  const standIn = spec ? (
+    <StretchedStandIn from={BOUNDS[model]} to={bounds}>
+      <Model m={mats} />
+    </StretchedStandIn>
+  ) : (
+    <Model m={mats} />
+  )
+
   return (
     <KitContext.Provider value={kit}>
       <FurnitureGeoContext.Provider value={geo}>
         <PerspectiveCamera makeDefault fov={FOV} near={0.05} far={Math.max(40, dist * 4)} position={camera} />
         {interactive ? <ViewControls target={centreY} radius={dist} /> : <CameraAim target={centreY} />}
 
-        <Rig shadows={shadows} tier={tier} />
+        <Rig shadows={shadows} tier={tier} hdri={Boolean(real) && shadows} />
 
         <Turntable spin={spin} speed={spinSpeed}>
           <group rotation={[0, offset, 0]}>
-            <Model m={mats} />
+            {real ? (
+              <ModelBoundary fallback={standIn}>
+                <Suspense fallback={standIn}>
+                  <group position={[0, lift, 0]}>
+                    <RealPiece id={real} shadows={shadows} />
+                  </group>
+                </Suspense>
+              </ModelBoundary>
+            ) : (
+              standIn
+            )}
           </group>
         </Turntable>
 
@@ -601,10 +686,10 @@ export function ProductScene({
           <>
             <ContactShadows
               position={[0, 0.001, 0]}
-              scale={Math.max(...FOOTPRINT[model]) * 2}
-              blur={2.6}
-              far={1.6}
-              opacity={0.6}
+              scale={Math.max(...footprint) * 2 + 0.4}
+              blur={2.4}
+              far={Math.max(1.2, bounds.y1)}
+              opacity={spec?.hangs ? 0.25 : 0.62}
               resolution={512}
               color="#1a120c"
             />
@@ -615,7 +700,7 @@ export function ProductScene({
           </>
         ) : (
           <>
-            <FakeContactShadow size={FOOTPRINT[model]} />
+            <FakeContactShadow size={footprint} />
             {shadows && (
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
                 <planeGeometry args={[frame.radius * 4, frame.radius * 4]} />
@@ -627,6 +712,191 @@ export function ProductScene({
       </FurnitureGeoContext.Provider>
     </KitContext.Provider>
   )
+}
+
+/**
+ * A `.glb` from anywhere (a store upload): loaded, centred on its footprint,
+ * stood on the plate and framed by its measured box. Suspends while loading;
+ * `ProductScene` shows the stand-in meanwhile.
+ */
+function UploadedScene({
+  src,
+  sizeCm,
+  spin = false,
+  interactive = false,
+  shadows = false,
+  spinSpeed = 0.34,
+  offset = 0,
+}: Omit<ProductSceneProps, 'model' | 'palette' | 'src'> & { src: string }) {
+  // Draco off, meshopt on: the decoder is bundled, nothing is fetched from a CDN.
+  const gltf = useGLTF(src, false, true)
+  const invalidate = useThree((state) => state.invalidate)
+  const tier = useMemo(detectSceneTier, [])
+  const geo = useMemo(() => new GeoCache(tier), [tier])
+  const kit = useMemo(() => ({ geo }), [geo])
+  useEffect(() => () => geo.dispose(), [geo])
+
+  const w = sizeCm?.w ?? 0
+  const d = sizeCm?.d ?? 0
+  const h = sizeCm?.h ?? 0
+  const { root, bounds } = useMemo(() => {
+    const scene = gltf.scene.clone(true)
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (!mesh.isMesh) return
+      mesh.castShadow = shadows
+      mesh.receiveShadow = shadows
+    })
+    scene.updateMatrixWorld(true)
+    const raw = new THREE.Box3().setFromObject(scene)
+    const size = raw.getSize(new THREE.Vector3())
+    // True size when the listing says how tall (or wide) the piece is;
+    // otherwise only rescue files authored in centimetres or unit cubes.
+    const largest = Math.max(size.x, size.y, size.z, 1e-6)
+    let scale = 1
+    if (h > 0 && size.y > 1e-6) scale = h / 100 / size.y
+    else if (Math.max(w, d) > 0) scale = Math.max(w, d) / 100 / Math.max(size.x, size.z, 1e-6)
+    else if (largest > 6 || largest < 0.15) scale = 1 / largest
+    scene.scale.setScalar(scale)
+    scene.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(scene)
+    const centre = box.getCenter(new THREE.Vector3())
+    scene.position.set(-centre.x, -box.min.y, -centre.z)
+    const holder = new THREE.Group()
+    holder.add(scene)
+    const fitted = box.getSize(new THREE.Vector3())
+    const b: Bounds = {
+      w: Math.max(0.05, fitted.x),
+      d: Math.max(0.05, fitted.z),
+      y0: 0,
+      y1: Math.max(0.05, fitted.y),
+    }
+    return { root: holder, bounds: b }
+  }, [gltf, shadows, w, d, h])
+
+  // Demand-rendered canvas: the swap from stand-in to model needs a frame.
+  useEffect(() => {
+    invalidate()
+  }, [root, invalidate])
+
+  const frame = realFrame(bounds)
+  const footprint: [number, number] = [bounds.w, bounds.d]
+  const AZIMUTH = 0.38
+  const aspect = useThree((s) => (s.size.height > 0 ? s.size.width / s.size.height : 1))
+  const pitch = Math.atan2(frame.height - frame.target, frame.radius)
+  const centreY = (bounds.y0 + bounds.y1) / 2
+  const dist = fitDistance(bounds, aspect, pitch)
+  const camera: V3 = [
+    Math.sin(AZIMUTH) * Math.cos(pitch) * dist,
+    centreY + Math.sin(pitch) * dist,
+    Math.cos(AZIMUTH) * Math.cos(pitch) * dist,
+  ]
+  const realShadows = shadows && tier === 'high'
+
+  return (
+    <KitContext.Provider value={kit}>
+      <PerspectiveCamera makeDefault fov={FOV} near={0.05} far={Math.max(40, dist * 4)} position={camera} />
+      {interactive ? <ViewControls target={centreY} radius={dist} /> : <CameraAim target={centreY} />}
+
+      <Rig shadows={shadows} tier={tier} hdri={shadows} />
+
+      <Turntable spin={spin} speed={spinSpeed}>
+        <group rotation={[0, offset, 0]}>
+          <primitive object={root} />
+        </group>
+      </Turntable>
+
+      {realShadows ? (
+        <>
+          <ContactShadows
+            position={[0, 0.001, 0]}
+            scale={Math.max(...footprint) * 2 + 0.4}
+            blur={2.4}
+            far={Math.max(1.2, bounds.y1)}
+            opacity={0.62}
+            resolution={512}
+            color="#1a120c"
+          />
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+            <planeGeometry args={[frame.radius * 4, frame.radius * 4]} />
+            <shadowMaterial opacity={0.14} />
+          </mesh>
+        </>
+      ) : (
+        <FakeContactShadow size={footprint} />
+      )}
+    </KitContext.Provider>
+  )
+}
+
+/** Pendants float this far above the plate, so they read as hanging. */
+const HANG_LIFT = 0.35
+
+/** Look-down framing for a real piece: steeper for low pieces, gentler for tall ones. */
+function realFrame(b: Bounds): { radius: number; height: number; target: number } {
+  const h = b.y1 - b.y0
+  const radius = Math.max(1.2, Math.hypot(b.w, b.d, h) * 1.4)
+  const target = (b.y0 + b.y1) / 2
+  const pitch = h < 0.6 ? 0.42 : h > 1.4 ? 0.2 : 0.3
+  return { radius, height: target + Math.tan(pitch) * radius, target }
+}
+
+/** Fits a code-built stand-in into a real piece's bounds while its file loads. */
+function StretchedStandIn({ from, to, children }: { from: Bounds; to: Bounds; children: ReactNode }) {
+  const sy = (to.y1 - to.y0) / Math.max(0.01, from.y1 - from.y0)
+  return (
+    <group
+      position={[0, to.y0 - from.y0 * sy, 0]}
+      scale={[to.w / Math.max(0.01, from.w), sy, to.d / Math.max(0.01, from.d)]}
+    >
+      {children}
+    </group>
+  )
+}
+
+/**
+ * A real `.glb`: centred on its footprint, stood on the plate, turned to face
+ * +Z. The cached scene is cloned (geometry and textures stay shared), so the
+ * same model can sit in several viewers at once.
+ */
+function RealPiece({ id, shadows }: { id: RealModelId; shadows: boolean }) {
+  // Draco off, meshopt on: the decoder is bundled, nothing is fetched from a CDN.
+  const gltf = useGLTF(realModelUrl(id), false, true)
+  const invalidate = useThree((state) => state.invalidate)
+  const yaw = realModel(id).yaw ?? 0
+  const root = useMemo(() => {
+    const scene = gltf.scene.clone(true)
+    scene.rotation.y = yaw
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (!mesh.isMesh) return
+      mesh.castShadow = shadows
+      mesh.receiveShadow = shadows
+    })
+    scene.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(scene)
+    const centre = box.getCenter(new THREE.Vector3())
+    scene.position.set(-centre.x, -box.min.y, -centre.z)
+    const holder = new THREE.Group()
+    holder.add(scene)
+    return holder
+  }, [gltf, yaw, shadows])
+  // Demand-rendered canvas: the swap from stand-in to model needs a frame.
+  useEffect(() => {
+    invalidate()
+  }, [root, invalidate])
+  return <primitive object={root} />
+}
+
+/** A model that fails to load leaves the stand-in in place, not a crashed canvas. */
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children
+  }
 }
 
 /** Points a non-interactive camera at the piece without OrbitControls. */
@@ -666,12 +936,6 @@ function ElevationFallback({ label }: { label?: string }) {
 }
 
 export interface ProductViewerProps extends ProductSceneProps {
-  /**
-   * URL of a `.glb`. Reserved — there are no model files in this repo, so the
-   * primitive stand-in renders whatever this is set to. See the file header
-   * for the Draco / Meshopt / KTX2 pipeline this hangs off.
-   */
-  src?: string | null
   className?: string
   style?: CSSProperties
   /** Accessible name for the plate: an image when still, a 3D control when interactive. */
@@ -690,7 +954,6 @@ export function ProductViewer({
   fallback,
   paused,
   rootMargin = '160px',
-  src: _src,
   ...scene
 }: ProductViewerProps) {
   return (
@@ -717,5 +980,6 @@ export default ProductViewer
 
 /** Narrows a loose string (an API field) to a model key. */
 export function toProductModelKey(value: string | undefined | null): ProductModelKey {
-  return value && value in MODELS ? (value as ProductModelKey) : 'armchair'
+  if (isRealModelId(value)) return value
+  return value && value in MODELS ? (value as PrimitiveModelKey) : 'armchair'
 }

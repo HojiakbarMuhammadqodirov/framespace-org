@@ -9,14 +9,15 @@ import { EASE_FLUID } from '@/design/motion'
 import { LANGUAGES, type LanguageCode } from '@/i18n/config'
 import { usePrefs } from '@/store/prefs'
 import { useSession } from '@/store/session'
+import { confirmSignOut } from '@/store/sync'
 
+/* Stores first: they are the audience. Styles and Gallery live in the footer. */
 const PRIMARY = [
+  { to: '/for-business', key: 'nav.forBusiness' },
   { to: '/how-it-works', key: 'nav.howItWorks' },
   { to: '/catalog', key: 'nav.catalog' },
-  { to: '/styles', key: 'nav.styles' },
-  { to: '/gallery', key: 'nav.gallery' },
   { to: '/pricing', key: 'nav.pricing' },
-  { to: '/for-business', key: 'nav.forBusiness' },
+  { to: '/faq', key: 'nav.faq' },
 ]
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -82,6 +83,7 @@ export function Header() {
   async function signOut() {
     setAccountOpen(false)
     setOpen(false)
+    if (!(await confirmSignOut((count) => t('app.settings.logoutUnsynced', { count })))) return
     await logOut()
     navigate('/')
   }
@@ -301,10 +303,20 @@ export function Header() {
         .fs-hdr__overlay-link[aria-current='page'] { color: var(--accent-ink); }
         .fs-hdr__overlay-link[aria-current='page'] small { color: var(--accent-ink); }
         @media (hover: hover) and (pointer: fine) {
-          .fs-hdr__overlay-link:hover { padding-left: var(--s2); color: var(--accent-ink); font-style: italic; }
+          .fs-hdr__overlay-link:hover { padding-left: var(--s2); color: var(--accent-ink); }
         }
+        /* A soft band of page colour behind the floating pill, so text scrolling
+           under it fades out instead of peeking round its corners. */
+        .fs-topfade {
+          position: fixed; top: 0; left: 0; right: 0; z-index: 59;
+          height: calc(var(--s3) * 2 + 64px);
+          background: linear-gradient(var(--bg) 55%, color-mix(in srgb, var(--bg) 0%, transparent));
+          pointer-events: none;
+        }
+        @media (min-width: 768px) { .fs-topfade { height: calc(var(--s4) * 2 + 64px); } }
       `}</style>
 
+      {scrolled ? <div className="fs-topfade" aria-hidden="true" /> : null}
       <header ref={islandRef} className="fs-island" data-scrolled={scrolled}>
         <div className="fs-island__inner">
           <Link to="/" aria-label="FrameSpace" style={{ textDecoration: 'none', color: 'inherit' }}>

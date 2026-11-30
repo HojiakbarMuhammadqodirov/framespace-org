@@ -1,15 +1,17 @@
-/**
- * Where the furniture models will come from.
- *
- * There are no .glb or .usdz files in this repository and none may be
- * downloaded, so this registry is empty and the AR modes say so plainly
- * instead of pretending. The shape is the point: when the catalog (step 9)
- * starts producing assets, filling `glb` and `usdz` in is the entire change —
- * `ModeAugmented` already branches on their presence, `<model-viewer>` and AR
- * Quick Look already read them, and the placeholder geometry already carries
- * the same footprint so nothing shifts when a real model lands.
- */
+import { isRealModelId, realModel, realModelUrl, type RealModelId } from '@/three/furniture/assets'
 
+/**
+ * What can be placed in AR.
+ *
+ * The real pieces are CC0 Poly Haven models from the catalogue
+ * (src/three/furniture/assets.ts, docs/MODELS.md): `glb` is the optimised
+ * file the builder also loads, and `size` is its measured box, so what
+ * stands in your room is the true size of the piece. While the file streams
+ * in (or if it fails) the placeholder geometry stands in its footprint.
+ *
+ * There are no USDZ files yet, so iOS AR Quick Look still has nothing to
+ * hand over (`usdz: null`); ModeAugmented says so plainly.
+ */
 export interface LiveModel {
   id: string
   /** i18n key under `live.ar.items.*`. */
@@ -20,13 +22,32 @@ export interface LiveModel {
   glb: string | null
   /** iOS AR Quick Look. Null until the catalog ships one. */
   usdz: string | null
-  /** Which placeholder to build when `glb` is null. */
+  /** Which placeholder to build when `glb` is null (and while it loads). */
   placeholder: 'seat' | 'table' | 'lamp'
+  /** The model registry id behind `glb`, when it is a catalogue model. */
+  model?: RealModelId
+}
+
+/** A catalogue model, sized from its measured box (cm → m). */
+function real(id: string, labelKey: string, model: RealModelId, placeholder: LiveModel['placeholder']): LiveModel {
+  const { w, h, d } = realModel(model).dims
+  return {
+    id,
+    labelKey,
+    size: [w / 100, h / 100, d / 100],
+    glb: isRealModelId(model) ? realModelUrl(model) : null,
+    usdz: null,
+    placeholder,
+    model,
+  }
 }
 
 export const LIVE_MODELS: LiveModel[] = [
-  { id: 'sofa', labelKey: 'live.ar.items.sofa', size: [2.05, 0.78, 0.92], glb: null, usdz: null, placeholder: 'seat' },
-  { id: 'table', labelKey: 'live.ar.items.table', size: [1.1, 0.45, 0.6], glb: null, usdz: null, placeholder: 'table' },
+  real('sofa', 'live.ar.items.sofa', 'sofa_02', 'seat'),
+  real('chair', 'live.ar.items.chair', 'modern_arm_chair_01', 'seat'),
+  real('table', 'live.ar.items.table', 'modern_coffee_table_01', 'table'),
+  real('plant', 'live.ar.items.plant', 'potted_plant_02', 'lamp'),
+  // No CC0 floor lamp yet: the placeholder is the piece.
   { id: 'lamp', labelKey: 'live.ar.items.lamp', size: [0.34, 1.55, 0.34], glb: null, usdz: null, placeholder: 'lamp' },
 ]
 

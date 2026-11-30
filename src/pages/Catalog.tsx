@@ -8,7 +8,8 @@ import { DimensionLine } from '@/ui/DimensionLine'
 import { TextReveal } from '@/ui/TextReveal'
 import { EASE } from '@/design/motion'
 import { CatalogChromeStyles, Eyebrow } from '@/features/catalog/chrome'
-import { PRODUCTS, categoryCounts } from '@/features/catalog/data'
+import { categoryCounts } from '@/features/catalog/data'
+import { productName, useCatalogProducts } from '@/features/catalog/store'
 import { FilterBar, FilterBarStyles } from '@/features/catalog/FilterBar'
 import { ProductGrid, ProductGridStyles } from '@/features/catalog/ProductGrid'
 import {
@@ -27,9 +28,10 @@ import { useCount } from '@/features/catalog/money'
  * keeps the number of WebGL contexts to roughly a screen and a half, so a grid
  * of thirty pieces never tries to hold thirty canvases open at once.
  *
- * The data is local (`src/features/catalog/data.ts`) because the server has no
- * catalog route. The page says so, in the visitor's language, instead of
- * implying it is live.
+ * The grid is the curated catalog (`src/features/catalog/data.ts`) plus every
+ * store's published listings (`GET /api/catalog/store-products`, merged in
+ * `src/features/catalog/store.ts`). When the API is down the curated pieces
+ * still show on their own.
  *
  * The query lives in the URL (`?category=…&q=…`, written with `replace` so the
  * back button is not a filter history), so a refreshed or shared link lands on
@@ -64,8 +66,7 @@ const CSS = `
 }
 /* The one word that is allowed to shout. */
 .cat-hero__title-accent {
-  font-style: italic;
-  font-weight: 400;
+  font-weight: inherit;
   color: var(--accent-ink);
 }
 .cat-hero__lead { margin-top: var(--s4); max-width: 52ch; }
@@ -106,6 +107,7 @@ export function Catalog() {
   const count = useCount()
   const reduced = useReducedMotion()
   const [params, setParams] = useSearchParams()
+  const { products } = useCatalogProducts()
   const [query, setQuery] = useState<CatalogQuery>(() => fromSearchParams(params))
   const deferred = useDeferredValue(query)
 
@@ -136,18 +138,18 @@ export function Catalog() {
   // strings; a real `GET /api/catalog/products?q=` searches server-side.
   const names = useMemo(() => {
     const out: Record<string, string> = {}
-    for (const product of PRODUCTS) out[product.id] = t(`catalog.products.${product.nameKey}.name`)
+    for (const product of products) out[product.id] = productName(product, t)
     return out
-  }, [t])
+  }, [t, products])
 
-  const counts = useMemo(() => categoryCounts(), [])
-  const results = useMemo(() => runQuery(deferred, names), [deferred, names])
+  const counts = useMemo(() => categoryCounts(products), [products])
+  const results = useMemo(() => runQuery(deferred, names, products), [deferred, names, products])
 
   const totalPlacements = useMemo(
-    () => PRODUCTS.reduce((sum, product) => sum + product.placements, 0),
-    [],
+    () => products.reduce((sum, product) => sum + product.placements, 0),
+    [products],
   )
-  const vendors = useMemo(() => new Set(PRODUCTS.map((p) => p.vendorSlug)).size, [])
+  const vendors = useMemo(() => new Set(products.map((p) => p.vendorSlug)).size, [products])
 
   const rise = {
     initial: { opacity: 0, y: 12 },
@@ -217,7 +219,7 @@ export function Catalog() {
             <motion.div className="cat-hero__aside" {...fadeUp(0.28)}>
               <div className="cat-hero__stats">
                 {[
-                  { key: 'statPieces', value: PRODUCTS.length },
+                  { key: 'statPieces', value: products.length },
                   { key: 'statPlacements', value: totalPlacements },
                   { key: 'statVendors', value: vendors },
                 ].map((stat) => (
@@ -236,7 +238,7 @@ export function Catalog() {
         query={query}
         onChange={setQuery}
         counts={counts}
-        total={PRODUCTS.length}
+        total={products.length}
         resultCount={results.length}
       />
 

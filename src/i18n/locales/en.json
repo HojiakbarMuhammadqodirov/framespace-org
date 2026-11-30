@@ -1,7 +1,7 @@
 {
   "brand": {
     "name": "FrameSpace",
-    "tagline": "Your room. In 3D. Before you buy anything.",
+    "tagline": "Real furniture, in real rooms.",
     "taglineShort": "See it first. Then buy it."
   },
   "nav": {
@@ -10,7 +10,7 @@
     "styles": "Styles",
     "gallery": "Gallery",
     "pricing": "Pricing",
-    "forBusiness": "For business",
+    "forBusiness": "For stores",
     "about": "About",
     "faq": "FAQ",
     "contact": "Contact",
@@ -70,19 +70,22 @@
   },
   "landing": {
     "hero": {
-      "label": "01 — Your room",
-      "title": "Your room, in 3D. *Before you buy a thing.*",
-      "lead": "Photograph your room, set a budget, and see it furnished with real pieces. Same walls, same light.",
-      "ctaUpload": "Upload photos",
-      "ctaBuild": "Build my room in 3D",
+      "label": "For furniture stores",
+      "title": "Your furniture, *in your customer’s room.*",
+      "lead": "Upload your catalog once. Shoppers photograph their room and see your real pieces in it, with true light and shadow.",
+      "ctaStores": "For stores",
+      "ctaTry": "Try one free render",
+      "priceNote": "Stores: {{price}} a month + {{rate}} per order. Shoppers: first render free.",
+      "stageLabel": "Live 3D room. Drag to turn it.",
       "ctaPhone": "Continue on phone",
-      "desktopNote": "Photographing a room needs a phone camera. On a computer, upload the photos or build the room from its dimensions.",
+      "qrTitle": "Open on your phone",
+      "qrBody": "Scan this and the capture flow opens on your phone, signed into the same account.",
       "beforeLabel": "Now",
       "afterLabel": "Suggested",
       "dragHint": "Drag to compare",
       "filmHint": "Drag to orbit",
-      "qrTitle": "Open on your phone",
-      "qrBody": "Scan this and the capture flow opens on your phone, signed into the same account.",
+      "liveBadge": "Live 3D",
+      "styleGroup": "Room style",
       "styleChips": [
         {
           "key": "minimal",
@@ -101,214 +104,168 @@
           "label": "Classic"
         }
       ],
+      "desktopNote": "Photographing a room needs a phone camera. On a computer, upload the photos or build the room from its dimensions.",
       "ctaCamera": "Photograph your room",
-      "liveBadge": "Live 3D",
-      "styleGroup": "Room style"
+      "ctaUpload": "Upload photos"
     },
     "steps": {
-      "label": "02 — How it works",
-      "title": "Three steps, *about four minutes.*",
-      "lead": "No measuring tape, no floor plan, no designer appointment.",
+      "label": "How it works",
+      "title": "One photo. *Real furniture.* Real light.",
+      "lead": "What your customers do, in three steps.",
       "items": [
         {
-          "index": "01",
-          "title": "Photograph the room",
-          "body": "Six or seven photos, turning on the spot. The app names each wall in turn and records which way the phone was facing, so nothing gets guessed later."
+          "title": "Upload a photo",
+          "body": "One photo of the room, taken now or already on the phone."
         },
         {
-          "index": "02",
-          "title": "Choose a style and a budget",
-          "body": "Pick the look, then set what you are willing to spend. The furniture list is costed against that number and never quietly goes over it."
+          "title": "Furnish it",
+          "body": "Real pieces from real stores are placed into the photo, lit to match the room."
         },
         {
-          "index": "03",
-          "title": "See it in the room",
-          "body": "Your own photographs come back restyled — same walls, same windows, same daylight. Then point the phone at the room and look around inside it."
-        }
-      ]
-    },
-    "catalog": {
-      "label": "03 — Catalog",
-      "title": "Furniture in *real 3D*, not flat photographs.",
-      "lead": "Rotate a piece, look underneath it, then drop it into your own room and see whether it actually fits.",
-      "cta": "Open the catalog",
-      "hint": "Every piece is a real 3D model",
-      "prev": "Previous pieces",
-      "next": "Next pieces"
-    },
-    "ai": {
-      "label": "04 — The suggestion",
-      "title": "Photographs in. *A costed room out.*",
-      "lead": "The room is read first — dimensions, windows, doors, radiators, where the daylight comes from — and the design is built around what cannot move.",
-      "stages": [
-        "Reading the room",
-        "Placing furniture",
-        "Working out the light",
-        "Costing the list"
-      ],
-      "outputs": [
-        {
-          "title": "Furniture, priced",
-          "body": "Every piece with a realistic market price, a quantity and a place in the room — and a total measured against your budget."
-        },
-        {
-          "title": "Light, by direction",
-          "body": "Where the daylight falls, what to add, and at what colour temperature. The renders keep your real window where it is."
-        },
-        {
-          "title": "Sockets and electrics",
-          "body": "What needs a socket, what needs moving, and what the lamp on the far wall will cost you in cable."
-        }
-      ]
-    },
-    "live": {
-      "label": "05 — See by yourself",
-      "title": "Stand in the room *you have not bought yet.*",
-      "lead": "Go back to where you took the photographs, face the same way, and press Start. The phone shows your real room, live, in the new design — turn around and the design turns with you.",
-      "steps": [
-        {
-          "title": "Return to the spot",
-          "body": "The first photo you took is the anchor. The app knows which way you were facing."
-        },
-        {
-          "title": "Line up with the guide",
-          "body": "A ghost of that photo and a heading tape help you match it. Within about ten degrees, Start unlocks."
-        },
-        {
-          "title": "Press Start and look around",
-          "body": "Turn the phone and the restyled room turns with it. Tilt up and you see the ceiling. Hold to see the room as it is now."
+          "title": "Explore it",
+          "body": "Change the light, look around in 3D, and order what fits."
         }
       ],
-      "mobileOnly": "Runs on the phone — it needs the camera and the compass. On a computer we show you a QR code instead.",
-      "cta": "Try it on your phone"
+      "pending": "Video coming soon",
+      "play": "Play video",
+      "pause": "Pause video"
     },
-    "business": {
-      "label": "06 — For business",
-      "title": "Your whole catalog, in 3D, *in your customer's own room.*",
-      "lead": "Every furniture brand and store gets its own dashboard and its own 3D catalog. Upload a product once; customers rotate it, filter it and place it in the room they actually live in.",
-      "points": [
-        {
-          "title": "Your own dashboard",
-          "body": "Products, prices, stock and tags. Upload in bulk, see which pieces get opened and rotated."
+    "light": {
+      "label": "Light and weather",
+      "title": "Choose the light *before you render.*",
+      "lead": "Morning sun, an overcast noon or a lamp-lit evening. Furniture is rendered with the light and shadow of the moment you pick.",
+      "group": "Time of day",
+      "presets": {
+        "morning": "Morning",
+        "noon": "Noon",
+        "golden": "Golden hour",
+        "overcast": "Overcast",
+        "evening": "Evening"
+      },
+      "note": "Illustration. A real render relights the shopper’s own photo."
+    },
+    "stores": {
+      "label": "For stores",
+      "title": "A 3D showroom for *{{price}} a month.*",
+      "lead": "Plus {{rate}} of each order placed through FrameSpace. You pay the commission only when you sell.",
+      "items": {
+        "storefront": {
+          "title": "Storefront",
+          "body": "A store page and catalog under your name, with a link you can share anywhere."
         },
-        {
-          "title": "A 3D catalog, not a PDF",
-          "body": "Each product becomes a model the customer can turn around and stand next to their own sofa."
+        "photoTo3d": {
+          "title": "Photos to 3D",
+          "body": "Upload product photos and get realistic 3D models. {{models}} a month included."
         },
-        {
-          "title": "Placements, not just views",
-          "body": "You see how often a piece was dropped into a real room — the signal that matters before someone walks in."
+        "leads": {
+          "title": "Orders and leads",
+          "body": "Every order and enquiry from a shopper’s room arrives in one inbox."
         },
-        {
-          "title": "Your branding",
-          "body": "Your logo, your colours, your own catalog page. It reads as your store, not as ours."
+        "analytics": {
+          "title": "Analytics",
+          "body": "See which pieces are viewed, placed in rooms and ordered."
         }
-      ],
-      "note": "Nothing like this exists in Uzbekistan yet.",
-      "cta": "Talk to us about a pilot"
+      },
+      "exampleLabel": "Example",
+      "example": "A {{order}} sofa ordered through FrameSpace costs you {{fee}}.",
+      "included": "Includes {{renders}} renders a month for your own showroom.",
+      "cta": "See the store plan",
+      "contact": "Talk to us"
     },
     "pricing": {
-      "label": "07 — Pricing",
-      "title": "Start free. *Pay when it is worth paying for.*",
-      "lead": "One room costs nothing. Prices are in so'm and include everything.",
-      "popular": "Most chosen",
-      "plans": [
-        {
-          "name": "Free",
-          "price": "0",
-          "period": "UZS",
-          "description": "One room, start to finish, without an account.",
-          "features": [
-            "1 room design",
-            "4 restyled angles",
-            "Costed furniture list",
-            "360° walk-around",
-            "See by yourself — 60 seconds"
-          ],
-          "cta": "Start free"
+      "label": "Pricing",
+      "title": "Monthly. *No surprises.*",
+      "lead": "Stores pay a flat fee and a small commission. Shoppers start free.",
+      "storeKicker": "For stores",
+      "shopperKicker": "For shoppers",
+      "perMonth": "/ month",
+      "free": "Free",
+      "commission": "+ {{rate}} per order placed through FrameSpace",
+      "rendersMonth": "{{count}} renders a month",
+      "rendersOnce": "{{count}} free render",
+      "models": "{{count}} 3D models a month",
+      "plans": {
+        "store": {
+          "name": "Store",
+          "desc": "Everything a furniture store needs to sell in 3D.",
+          "cta": "Start as a store"
         },
-        {
+        "free": {
+          "name": "Free",
+          "desc": "One photo, one render. See it work.",
+          "cta": "Try one free render"
+        },
+        "pro": {
           "name": "Pro",
-          "price": "99 000",
-          "period": "UZS / month",
-          "description": "For a whole flat, and for changing your mind a few times.",
-          "features": [
-            "20 room designs a month",
-            "Up to 4 style variants each",
-            "3D room builder",
-            "See by yourself — unlimited",
-            "PDF moodboard and share links",
-            "Projects saved to your account"
-          ],
+          "desc": "Relight, explore in 3D and export in HD.",
           "cta": "Choose Pro"
         },
-        {
-          "name": "Studio",
-          "price": "299 000",
-          "period": "UZS / month",
-          "description": "For designers and renovation teams working for clients.",
-          "features": [
-            "Unlimited room designs",
-            "Client-ready PDF export",
-            "Your logo on shared results",
-            "Priority generation",
-            "Three team members"
-          ],
-          "cta": "Choose Studio"
+        "premium": {
+          "name": "Premium",
+          "desc": "VR, AR and the whole house.",
+          "cta": "Choose Premium"
         }
-      ],
-      "note": "Furniture brands and stores are priced separately — see For business."
+      },
+      "features": {
+        "photoRender": "Photo to render with real furniture",
+        "relight": "Change time of day and weather",
+        "room3d": "3D room view and builder",
+        "hdExport": "HD export",
+        "vrAr": "VR and AR with the phone’s gyroscope",
+        "fullHouse": "Full-house rendering",
+        "storefront": "Storefront and catalog",
+        "photoTo3d": "Product photos to 3D models",
+        "leads": "Orders and leads",
+        "analytics": "Analytics"
+      },
+      "note": "Prices in US dollars, billed monthly.",
+      "notIncluded": "Not included:"
     },
     "faq": {
-      "label": "08 — Questions",
-      "title": "The questions people actually ask.",
+      "label": "Questions",
+      "title": "Good questions.",
       "items": [
         {
-          "q": "Do I need to measure the room?",
-          "a": "No. The dimensions are estimated from the photographs — door heights, sockets and floorboards give the scale away. You are told how confident that estimate is, and you can correct it in the 3D builder if you want to."
+          "q": "What does a store pay?",
+          "a": "{{price}} a month, plus {{rate}} of each order placed through FrameSpace. Sales that happen elsewhere carry no commission."
         },
         {
-          "q": "Are these my walls, or a stock photo of someone else's room?",
-          "a": "Yours. Each render is your own photograph, repainted. The wall positions, the window, the door and the direction the light comes from are all kept exactly where they are."
+          "q": "How do product photos become 3D models?",
+          "a": "Upload clear photos of a product from a few sides, and FrameSpace turns them into a 3D model for your catalog. The store plan includes {{models}} models a month."
         },
         {
-          "q": "Can I actually buy the furniture?",
-          "a": "The list comes with realistic market prices so the budget means something. Where a piece exists in the catalog of a store working with us, it links straight through. The rest is a specification you can take to any shop."
+          "q": "Where do shoppers see my furniture?",
+          "a": "In their own rooms on FrameSpace, and on your storefront page, which you can link from your website and social accounts."
         },
         {
-          "q": "Does 'See by yourself' work on an iPhone?",
-          "a": "Yes. It asks for the camera and the motion sensors, and iOS requires you to tap to grant that. If the phone is old or offline, it falls back to a 360° panorama built from the renders, which works everywhere."
+          "q": "What can a shopper do for free?",
+          "a": "Upload one photo of a room and get one render with real furniture placed in it. The time of day and the weather can be chosen before rendering."
         },
         {
-          "q": "What if I do not have a budget in mind?",
-          "a": "Leave it empty. You still get an honest total, priced at the middle of the normal retail range rather than the cheapest thing that could be found."
+          "q": "What do Pro and Premium add?",
+          "a": "Pro ({{pro}} a month) adds relighting after the render, the 3D room view and builder, and HD export. Premium ({{premium}} a month) adds VR and AR with the phone’s gyroscope, and full-house rendering."
         },
         {
-          "q": "Do you keep my photographs?",
-          "a": "Your projects are saved to your account so you can come back to them, and you can delete any project — photographs included — at any time. Without an account nothing leaves your device except the one generation you asked for."
+          "q": "Are shoppers’ photos kept?",
+          "a": "Projects are saved to the shopper’s account so they can come back to them. Any project, photos included, can be deleted at any time."
         }
       ]
     },
+    "closing": {
+      "title": "Put your catalog *in real rooms.*",
+      "lead": "Open your store, upload your products, share the link."
+    },
     "footer": {
-      "tagline": "Your room. In 3D. Before you buy anything.",
-      "product": "Product",
+      "tagline": "Real furniture, in real rooms.",
+      "stores": "For stores",
+      "shoppers": "For shoppers",
       "company": "Company",
       "legal": "Legal",
       "rights": "All rights reserved.",
       "madeIn": "Made in Tashkent.",
       "terms": "Terms",
-      "privacy": "Privacy"
-    },
-    "proof": {
-      "title": "In numbers",
-      "styles": "interior styles",
-      "items": "pieces in the catalog",
-      "stores": "partner stores",
-      "speed": "minutes to a finished project"
-    },
-    "closing": {
-      "title": "See your room *in a new light* today.",
-      "lead": "A few photos — and your room is ready in the style you chose, with real furniture."
+      "privacy": "Privacy",
+      "signupStore": "Open a store"
     }
   },
   "styleguide": {

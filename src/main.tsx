@@ -1,8 +1,8 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 
-// Order matters: legacy styles first, then the new token layer, so the
-// redesign wins any overlap while the old screens keep their own classes.
+// Order matters: the Tailwind entry and document resets first, then the
+// design layers (tokens → base → components) on top.
 import './index.css'
 import './design/tokens.css'
 import './design/base.css'

@@ -223,7 +223,10 @@ function WallBox({
         position={centre}
         rotation={[0, wall.angle, 0]}
         scale={[wall.length, height, WALL_T]}
-        castShadow
+        // Exterior walls block the sun through shadow-only casters cut with
+        // their windows (Daylight.tsx); the box itself would block the window
+        // too, and would stop blocking whenever the editor hides it.
+        castShadow={wall.interior}
         receiveShadow
         onPointerDown={onDown}
         onPointerOver={grabbable ? () => void (document.body.style.cursor = cursor) : undefined}

@@ -11,10 +11,12 @@ export {
   finishesFor,
   getProduct,
   productsByVendor,
+  referenceImageFor,
   relatedProducts,
   type FinishKey,
   type ModelStatus,
   type Product,
+  type ProductAsset,
   type ProductCategory,
   type ProductDimensions,
   type ProductStyle,
@@ -50,3 +52,15 @@ export {
 export { FilterBar, FilterBarStyles } from './FilterBar'
 export { ProductCard, ProductCardStyles } from './ProductCard'
 export { ProductGrid, ProductGridStyles } from './ProductGrid'
+
+export {
+  fetchStoreProduct,
+  fetchStoreProducts,
+  isStoreProduct,
+  productBlurb,
+  productName,
+  relatedFrom,
+  trackStoreView,
+  useCatalogProduct,
+  useCatalogProducts,
+} from './store'

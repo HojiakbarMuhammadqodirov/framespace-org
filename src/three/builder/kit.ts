@@ -93,6 +93,15 @@ export function createBuilderMaterials() {
   // Shared, cached texture: never disposed with the kit.
   glass.map = getOutsideViewTexture()
 
+  // High tier: the glass draws nothing itself. It marks its visible pixels in
+  // the stencil buffer, and the sky (Daylight.tsx) is painted into exactly
+  // those — a view out of the window without cutting a hole in the wall.
+  const glassMask = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+  glassMask.stencilWrite = true
+  glassMask.stencilRef = 1
+  glassMask.stencilFunc = THREE.AlwaysStencilFunc
+  glassMask.stencilZPass = THREE.ReplaceStencilOp
+
   // The pool of shade where a piece meets the floor (see Furniture.tsx).
   const contact = new THREE.MeshBasicMaterial({
     color: '#1c120c',
@@ -115,6 +124,7 @@ export function createBuilderMaterials() {
     grip: std(clay500, 0.72),
     metal: std('#8e8579', 0.35, 0.85),
     glass,
+    glassMask,
     lampGlow: new THREE.MeshBasicMaterial({ color: '#ffd3a0' }),
     /** Selection outline. Basic, so it stays legible under any lighting preset. */
     select: new THREE.LineBasicMaterial({ color: accent }),

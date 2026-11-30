@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 
 /**
- * Headline accents. Copy marks the words to set in Playfair italic with
+ * Headline accents. Copy marks the words to set in the accent colour with
  * asterisks — `"Your room, in 3D. *Before you buy a thing.*"` — so the
  * translator, not the component, decides which words carry the emphasis in
  * each language.

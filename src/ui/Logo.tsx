@@ -5,7 +5,7 @@ import { EASE } from '@/design/motion'
 /**
  * PLACEHOLDER MARK — the repository carries no logo asset, so this is a
  * stand-in wordmark: a square frame holding a lit "space", then "Frame" in
- * the display serif and "Space" in its italic.
+ * the display face and "Space" in a lighter weight.
  *
  * Built to be crisp at 24px: the frame strokes land on whole pixels at the
  * header size, and the wordmark is live text (no SVG outlines), so it hints
@@ -87,10 +87,9 @@ export function Logo({
           transform: translateY(-0.04em);
         }
         .fs-logo__word i {
-          font-style: italic;
-          font-weight: 500;
-          letter-spacing: -0.02em;
-          margin-left: 0.02em;
+          font-style: normal;
+          font-weight: 400;
+          color: var(--text-muted);
         }
         @media (prefers-reduced-motion: reduce) {
           .fs-logo__frame[data-draw='true'] { animation: none; }

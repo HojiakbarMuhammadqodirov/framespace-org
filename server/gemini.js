@@ -3,6 +3,28 @@
 // room restyled — same walls, same windows, same perspective, new everything
 // else. For 3D builder scenes there is no photograph, so it generates from the
 // scene description instead (text-to-image).
+//
+// Exports
+//
+//   renderAngle({ photo, prompt, angleId?, referenceImages? })      edit one room photo
+//   renderSceneView({ prompt, angleId?, referenceImages? })         one 3D-builder view
+//   renderAll({ jobs })        jobs: [{ angleId, angleLabel, prompt, photo, referenceImages? }]
+//   renderSceneAll({ jobs })   jobs: [{ angleId, angleLabel, prompt, referenceImages? }]
+//   renderFurnished({ photo, prompt, referenceImages, label? })     /api/furnish (server/furnish.js)
+//
+// `referenceImages` (optional everywhere, default none):
+//
+//   [{ data: '<base64, no data: prefix>', mediaType: 'image/webp', label: 'Bahor sofa, 181×82×71 cm' }]
+//
+// Product shots the image model must reproduce *exactly* — e.g. the catalog's
+// `/public/products/<asset>.webp` (one piece on white). They are sent after the
+// main photo, each preceded by a text part "Reference image N: <label>", so
+// a prompt can refer to them by number ("place the sofa from reference image
+// 1 against the left wall"). Gemini 3 Pro Image accepts up to 14 input
+// images; more than MAX_REFERENCES are dropped. Read the file yourself:
+//
+//   const data = (await fs.readFile('public/products/sofa_02.webp')).toString('base64')
+//   renderSceneView({ prompt, referenceImages: [{ data, mediaType: 'image/webp', label: 'Sofa' }] })
 
 import { GoogleGenAI } from '@google/genai'
 import { withRetry, withTimeout } from './lib/retry.js'
@@ -11,6 +33,8 @@ export const GEMINI_MODEL = process.env.GEMINI_IMAGE_MODEL || 'gemini-3-pro-imag
 const MODEL = GEMINI_MODEL
 const ATTEMPT_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS ?? 120_000)
 const RETRIES = Number(process.env.GEMINI_MAX_RETRIES ?? 2)
+/** Gemini 3 Pro Image takes up to 14 images in; one is the room photo. */
+export const MAX_REFERENCES = 10
 
 let client = null
 function getClient() {
@@ -84,23 +108,71 @@ async function generateImage(parts, label) {
   return image
 }
 
+// For /api/furnish: the user's photo stays the photo; only the listed
+// products are added, and the light follows the settings the user chose.
+const FURNISH_GUARD = [
+  'The first image is a photograph of a real room. Edit THIS photograph; do not generate a new room.',
+  'Keep the camera position, lens, perspective, framing and aspect ratio exactly as they are.',
+  'Keep the architecture unchanged: walls, floor, ceiling, every window and door, radiators, sockets and built-ins stay exactly where and how they are.',
+  'Each reference image shows one real product on a white background. Reproduce each referenced product exactly — its shape, proportions, materials, colour and details — never a look-alike, and never add furniture that is not referenced.',
+  'Place every product at its true real-world size relative to the room (use the door height of about 2 m and the ceiling height as scale) and in correct perspective with the floor plane.',
+  'Ground every piece physically: soft contact shadows where it meets the floor or wall, occlusion where it sits behind other objects, and reflections on glossy floors.',
+  'Photorealistic interior photography, natural depth of field, no text, no watermark, no people.',
+].join(' ')
+
+/** Text + inline parts for the reference images, numbered from 1. */
+function referenceParts(referenceImages) {
+  const list = Array.isArray(referenceImages) ? referenceImages.filter((r) => r && r.data).slice(0, MAX_REFERENCES) : []
+  const parts = []
+  list.forEach((ref, i) => {
+    parts.push({ text: `Reference image ${i + 1}: ${ref.label || 'product'}` })
+    parts.push({ inlineData: { mimeType: ref.mediaType || 'image/png', data: ref.data } })
+  })
+  return parts
+}
+
 /**
- * Restyle one photograph.
+ * Restyle one photograph. `referenceImages` (optional) are product shots the
+ * edit must reproduce — see the top of this file.
  * @returns {Promise<{data:string, mediaType:string}>} base64 image
  */
-export function renderAngle({ photo, prompt, angleId = 'angle' }) {
+export function renderAngle({ photo, prompt, angleId = 'angle', referenceImages }) {
   return generateImage(
     [
       { inlineData: { mimeType: photo.mediaType || 'image/jpeg', data: photo.data } },
+      ...referenceParts(referenceImages),
       { text: `${prompt}\n\n${GEOMETRY_GUARD}` },
     ],
     `gemini:${angleId}`
   )
 }
 
-/** Generate one view of a 3D builder scene from text alone. */
-export function renderSceneView({ prompt, angleId = 'view' }) {
-  return generateImage([{ text: `${prompt}\n\n${SCENE_GUARD}` }], `gemini-scene:${angleId}`)
+/**
+ * Generate one view of a 3D builder scene from text (plus, optionally, the
+ * product shots of the pieces placed in it).
+ */
+export function renderSceneView({ prompt, angleId = 'view', referenceImages }) {
+  return generateImage(
+    [...referenceParts(referenceImages), { text: `${prompt}\n\n${SCENE_GUARD}` }],
+    `gemini-scene:${angleId}`
+  )
+}
+
+/**
+ * /api/furnish: put these exact products into the user's photo, lit the way
+ * they asked. The prompt (server/furnish.js) refers to the products by their
+ * reference-image number.
+ */
+export function renderFurnished({ photo, prompt, referenceImages, label = 'furnish' }) {
+  return generateImage(
+    [
+      { text: 'Room photograph:' },
+      { inlineData: { mimeType: photo.mediaType || 'image/jpeg', data: photo.data } },
+      ...referenceParts(referenceImages),
+      { text: `${prompt}\n\n${FURNISH_GUARD}` },
+    ],
+    `gemini:${label}`
+  )
 }
 
 async function settleAll(jobs, run) {
@@ -148,9 +220,15 @@ function publicMessage(err) {
  * others; it is reported in `failures`.
  */
 export function renderAll({ jobs }) {
-  return settleAll(jobs, (job) => renderAngle({ photo: job.photo, prompt: job.prompt, angleId: job.angleId }))
+  return settleAll(jobs, (job) =>
+    renderAngle({ photo: job.photo, prompt: job.prompt, angleId: job.angleId, referenceImages: job.referenceImages })
+  )
 }
 
 export function renderSceneAll({ jobs }) {
-  return settleAll(jobs, (job) => renderSceneView({ prompt: job.prompt, angleId: job.angleId }))
+  return settleAll(jobs, (job) =>
+    renderSceneView({ prompt: job.prompt, angleId: job.angleId, referenceImages: job.referenceImages })
+  )
 }
+
+export { publicMessage as geminiPublicMessage }

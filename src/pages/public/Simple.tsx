@@ -3,10 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Seo } from '@/lib/seo'
 import { Reveal } from '@/ui/Reveal'
 import { HowItWorks } from '@/pages/landing/HowItWorks'
-import { AiExplainer } from '@/pages/landing/AiExplainer'
-import { SeeByYourself } from '@/pages/landing/SeeByYourself'
+import { LightShowcase } from '@/pages/landing/LightShowcase'
 import { Pricing as PricingSection } from '@/pages/landing/Pricing'
-import { Faq as FaqSection } from '@/pages/landing/Faq'
+import { Faq as FaqSection, useFaqItems } from '@/pages/landing/Faq'
 import { faqJsonLd } from '@/lib/seo'
 
 /**
@@ -49,7 +48,7 @@ export function PageIntro({
         @media (min-width: 768px) { .fs-intro { padding-block: var(--s24) var(--s12); } }
         .fs-intro__grid { display: grid; gap: var(--s8); align-items: end; }
         @media (min-width: 960px) { .fs-intro__grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s16); } }
-        .fs-intro__title { margin-top: var(--s6); max-width: 14ch; font-size: var(--step-5); font-weight: 400; }
+        .fs-intro__title { margin-top: var(--s6); max-width: 15ch; font-size: var(--step-5); }
         .fs-intro__rule { margin-top: var(--s12); }
       `}</style>
       <Reveal>
@@ -79,15 +78,17 @@ export function HowItWorksPage() {
     <>
       <Seo
         title={`${t('nav.howItWorks')} — FrameSpace`}
-        description={t('landing.steps.lead')}
+        description={t('pages.howItWorks.lead')}
         path="/how-it-works"
       />
-      {/* The section's own heading is the visible hero; the h1 names the page. */}
-      <h1 style={SR_ONLY}>{t('pages.howItWorks.title')}</h1>
-      <div style={{ height: 'var(--s12)' }} aria-hidden="true" />
+      <PageIntro
+        eyebrow={t('pages.howItWorks.eyebrow')}
+        title={t('pages.howItWorks.title')}
+        lead={t('pages.howItWorks.lead')}
+      />
       <HowItWorks headingLevel={2} />
-      <AiExplainer />
-      <SeeByYourself />
+      <LightShowcase headingLevel={2} />
+      <FaqSection headingLevel={2} />
     </>
   )
 }
@@ -98,15 +99,13 @@ export function PricingPage() {
     <>
       <Seo
         title={`${t('nav.pricing')} — FrameSpace`}
-        description={t('landing.pricing.lead')}
+        description={t('pages.pricing.lead')}
         path="/pricing"
       />
       <PageIntro
-        eyebrow={t('pages.pricing.eyebrow', { defaultValue: 'Narxlar' })}
-        title={t('pages.pricing.title', { defaultValue: "Bepul boshlang. Kerak bo'lganda kengaytiring." })}
-        lead={t('pages.pricing.lead', {
-          defaultValue: "Birinchi xona bepul. Ko'proq loyiha kerak bo'lsa — Pro yoki Studio.",
-        })}
+        eyebrow={t('pages.pricing.eyebrow')}
+        title={t('pages.pricing.title')}
+        lead={t('pages.pricing.lead')}
       />
       <PricingSection headingLevel={2} hideHeading />
       <FaqSection headingLevel={2} />
@@ -116,12 +115,12 @@ export function PricingPage() {
 
 export function FaqPage() {
   const { t } = useTranslation()
-  const items = (t('landing.faq.items', { returnObjects: true }) as Array<{ q: string; a: string }>) || []
+  const items = useFaqItems()
   return (
     <>
       <Seo
         title={`${t('nav.faq')} — FrameSpace`}
-        description={t('landing.faq.title')}
+        description={t('pages.faq.lead')}
         path="/faq"
         jsonLd={faqJsonLd(items)}
       />

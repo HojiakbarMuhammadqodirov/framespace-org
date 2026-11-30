@@ -69,16 +69,15 @@
   --selection: rgba(198, 85, 47, 0.18);
 
   /* ---- type ------------------------------------------------------------ */
-  /* Editorial serif for headlines, a warm geometric sans for UI. Both carry
-     Cyrillic (Geist did not) and U+02BB / U+02BC for Uzbek oʻ / gʻ. */
-  --font-display: 'Playfair Display', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
-  --font-ui: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* One family, Geist, for headlines and UI; Geist Mono for figures and
+     eyebrows. Google's Geist build ships Latin, Latin-ext and Cyrillic, and
+     its latin subset carries U+02BB / U+02BC, so Uzbek oʻ / gʻ and every
+     Russian string stay in-family. No slanted style is loaded or used:
+     emphasis is weight or the accent colour. */
+  --font-display: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* Scale tuned for a high-contrast serif over a humanist sans. Playfair's
-     x-height is large and its hairlines thin, so display sizes sit a touch
-     smaller than they did in Geist, and body copy steps up to Manrope's
-     comfortable 16-17px. */
   --step--2: 0.6875rem; /* 11px — mono eyebrows and figures only */
   --step--1: 0.875rem; /* 14px — UI labels, captions */
   --step-0: 1rem; /* 16px — body */
@@ -88,15 +87,15 @@
   --step-4: clamp(2.1rem, 1.45rem + 3.2vw, 3.85rem);
   --step-5: clamp(2.6rem, 1.5rem + 5.4vw, 5.75rem);
 
-  --lh-display: 1.06;
-  --lh-tight: 1.18;
-  --lh-body: 1.65;
-  /* A serif wants far less negative tracking than a grotesque: past -0.02em
-     Playfair's ball terminals start to touch. */
-  --tracking-display: -0.018em;
-  --tracking-heading: -0.008em;
-  --tracking-mono: 0.12em;
-  --fw-display: 400;
+  --lh-display: 1.02;
+  --lh-tight: 1.15;
+  --lh-body: 1.6;
+  /* A grotesque at display size wants tight tracking; it loosens as the
+     size drops so headings never feel cramped. */
+  --tracking-display: -0.038em;
+  --tracking-heading: -0.022em;
+  --tracking-mono: 0.08em;
+  --fw-display: 500;
   --fw-heading: 500;
 
   /* ---- space — 4px base ------------------------------------------------ */

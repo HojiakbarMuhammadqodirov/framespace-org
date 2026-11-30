@@ -1,0 +1,21 @@
+Landing "How it works" loops — FrameSpace
+
+step-1-upload.mp4 / .webp    the capture flow: one room photo, style, budget, light
+step-2-furnish.mp4 / .webp   generating, the before/after result, placed products with prices
+step-3-explore.mp4 / .webp   the 3D room builder: orbit, morning to night, rain
+
+All three are screen recordings of the real app (dev build, English UI), made
+with scripts/record-videos.mjs. The server ran with every provider key blank,
+so the render in step 2 is the app's own demo composite (catalog product shots
+laid into the photo, tinted for the chosen light) and carries its "Demo preview"
+tag. The translucent circle is a touch indicator added by the recorder, not app UI.
+The waiting screen in step 2 was held ~2.2 s (a live render takes 30-60 s).
+The builder in step 3 starts from the app's built-in furnished sample room.
+
+Room photo used in steps 1-2
+  "An empty room with a large window in it" by Lisa Anna (@lisaanna195)
+  https://unsplash.com/photos/an-empty-room-with-a-large-window-in-it-7ebJDMqjElU
+  Unsplash License — https://unsplash.com/license
+  Downloaded at 1600 px wide; not otherwise edited.
+
+3D furniture in step 3: see public/models/CREDITS.txt.

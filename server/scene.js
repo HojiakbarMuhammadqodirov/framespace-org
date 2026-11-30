@@ -2,6 +2,10 @@
 // ScenePayload v1.0): validation, normalisation and a plain-language
 // description that both Claude and the image model can work from.
 
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
 import { badRequest } from './lib/http.js'
 
 export const SCENE_CATEGORIES = ['seating', 'table', 'storage', 'bed', 'lighting', 'rug', 'textiles', 'plants', 'other']
@@ -166,7 +170,7 @@ export function validateScene(body) {
       const k = `items[${i}]`
       if (!it || typeof it !== 'object') return fail(k, 'must be an object')
       items.push({
-        ...extras(it, ['id', 'catalogId', 'category', 'widthM', 'depthM', 'heightM', 'x', 'z', 'rotationDeg', 'material', 'unitPriceUzs']),
+        ...extras(it, ['id', 'catalogId', 'category', 'widthM', 'depthM', 'heightM', 'x', 'z', 'rotationDeg', 'material', 'unitPriceUzs', 'productName', 'referenceImage']),
         id: typeof it.id === 'string' && ID_RE.test(it.id) ? it.id : (fail(`${k}.id`, 'must be a short id'), `i${i}`),
         catalogId:
           typeof it.catalogId === 'string' && ID_RE.test(it.catalogId) ? it.catalogId : (fail(`${k}.catalogId`, 'must be a short id'), 'other'),
@@ -179,6 +183,10 @@ export function validateScene(body) {
         rotationDeg: num(it.rotationDeg ?? 0, `${k}.rotationDeg`, -360, 360),
         material: typeof it.material === 'string' ? it.material.slice(0, 32) : 'oak',
         unitPriceUzs: num(it.unitPriceUzs ?? 0, `${k}.unitPriceUzs`, 0, 10_000_000_000),
+        // Real catalogue pieces: the product name and its packshot id (see
+        // referenceImagesFor). Anything that is not a plain product id is dropped.
+        productName: typeof it.productName === 'string' ? it.productName.trim().slice(0, 80) : undefined,
+        productImage: productImageId(it.referenceImage),
       })
     })
 
@@ -195,8 +203,10 @@ export function validateScene(body) {
 
   const surfaces = readSurfaces(body.surfaces, walls)
 
-  const top = extras(body, ['version', 'units', 'currency', 'locale', 'style', 'notes', 'room', 'walls', 'items', 'surfaces', 'lighting', 'budget'])
-  return { ...top, version: '1.0', units: 'm', locale, style, notes, room, walls, items, surfaces, lighting, budget: { currency, limit } }
+  const environment = readEnvironment(body.environment, lighting)
+
+  const top = extras(body, ['version', 'units', 'currency', 'locale', 'style', 'notes', 'room', 'walls', 'items', 'surfaces', 'lighting', 'environment', 'budget'])
+  return { ...top, version: '1.0', units: 'm', locale, style, notes, room, walls, items, surfaces, lighting, environment, budget: { currency, limit } }
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
@@ -307,7 +317,7 @@ export function describeScene(scene) {
     const ops = w.openings
       .filter((o) => o.kind !== 'socket')
       .map((o) => `${o.kind} ${o.widthM}×${o.heightM} m at ${o.offsetM} m along the wall`)
-    if (ops.length) lines.push(`Wall "${w.id}" (faces ${facing(w.azimuthDeg)}, ${w.lengthM} m${w.interior ? ', interior partition' : ''}): ${ops.join('; ')}.`)
+    if (ops.length) lines.push(`Wall "${w.id}" (faces ${facing(trueAzimuth(scene, w.azimuthDeg))}, ${w.lengthM} m${w.interior ? ', interior partition' : ''}): ${ops.join('; ')}.`)
   }
   if (scene.items.length) {
     lines.push('Furniture placed by the user (positions are fixed; describe them, do not move them):')
@@ -321,7 +331,15 @@ export function describeScene(scene) {
   }
   const finishes = surfacesText(scene)
   if (finishes) lines.push(finishes)
-  lines.push(`Lighting: ${LIGHT_TEXT[scene.lighting]}.`)
+  lines.push(`Lighting: ${environmentText(scene)}`)
+  const refs = scene.items.filter((it) => it.productName)
+  if (refs.length) {
+    lines.push(
+      `Real catalogue products (a reference photo of each is attached to the image request; reproduce them exactly — shape, proportions, materials, colour): ${[
+        ...new Set(refs.map((it) => it.productName)),
+      ].join('; ')}.`
+    )
+  }
   return lines.join('\n')
 }
 
@@ -336,20 +354,243 @@ export function viewPrompt(scene, view, design) {
       const cz = room.depthM / 2 - dz * (room.depthM / 2 - 0.3)
       return (it.x - cx) * dx + (it.z - cz) * dz > 0.3
     })
-    .map((it) => `${it.material} ${pretty(it.catalogId)} on the ${whereIs(it, room)}`)
+    .map((it) => `${it.productName ? `the "${it.productName}" (see its reference photo)` : `${it.material} ${pretty(it.catalogId)}`} on the ${whereIs(it, room)}`)
   const wall = scene.walls.find((w) => w.id === view.wall)
   const openings = wall?.openings.filter((o) => o.kind === 'window' || o.kind === 'door').map((o) => o.kind) || []
   return [
-    `Photorealistic interior photograph of a ${design?.styleName || scene.style} room, eye-level camera standing against the opposite wall looking ${view.wall}, 24mm lens.`,
+    `Photorealistic interior photograph of a ${design?.styleName || scene.style} room, eye-level camera standing against the opposite wall looking at the ${view.wall} wall of the plan (compass ${facing(trueAzimuth(scene, wallAzimuthOf(scene, view)))}), 24mm lens.`,
     `The room is ${room.widthM} m wide, ${room.depthM} m deep, ${room.heightM} m high.`,
     openings.length ? `The wall straight ahead has: ${openings.join(', ')}.` : 'The wall straight ahead is solid.',
     visible.length ? `Visible furniture: ${visible.join('; ')}.` : 'Little furniture is visible from here.',
     design?.palette?.length ? `Palette: ${design.palette.map((p) => `${p.name} ${p.hex}`).join(', ')}.` : '',
     design?.materials?.length ? `Materials: ${design.materials.join(', ')}.` : '',
     surfacesText(scene, view.wall),
-    `Lighting: ${LIGHT_TEXT[scene.lighting]}.`,
+    `Lighting: ${environmentText(scene, view)}`,
     'No people, no text, no watermark.',
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+/* ------------------------------------------------------------ environment */
+
+const WEATHERS = ['clear', 'overcast', 'rain', 'snow']
+const MOODS = ['warm', 'neutral', 'cool']
+const PRESET_HOUR = { morning: 8.5, afternoon: 14, evening: 18.75, lamps: 21 }
+
+/**
+ * The builder's environment panel (time, orientation, weather, light mood,
+ * lamps). Optional and never a reason to refuse the scene: an older client
+ * sends only `lighting.preset`, which is turned into an equivalent hour.
+ */
+function readEnvironment(raw, preset) {
+  const r = raw && typeof raw === 'object' ? raw : {}
+  const n = (v, d, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d)
+  const hour = n(r.hour, PRESET_HOUR[preset] ?? 14, 0, 24)
+  const sun = sunAt(hour)
+  return {
+    hour,
+    orientationDeg: ((n(r.orientationDeg, 180, -720, 720) % 360) + 360) % 360,
+    weather: WEATHERS.includes(r.weather) ? r.weather : 'clear',
+    mood: MOODS.includes(r.mood) ? r.mood : 'neutral',
+    lamps: n(r.lamps, preset === 'lamps' || preset === 'evening' ? 0.8 : 0.7, 0, 1),
+    sunAzimuthDeg: n(r.sunAzimuthDeg, sun.azimuth, 0, 360),
+    sunElevationDeg: n(r.sunElevationDeg, sun.elevation, -90, 90),
+    windowsFace: Array.isArray(r.windowsFace)
+      ? r.windowsFace.filter((p) => typeof p === 'string' && /^(N|NE|E|SE|S|SW|W|NW)$/.test(p)).slice(0, 8)
+      : [],
+  }
+}
+
+/** Same simplified sun as the client (src/features/room-builder/environment.ts). */
+function sunAt(hour) {
+  const rise = 5.85
+  const set = 20.25
+  const noon = (rise + set) / 2
+  const azimuth = (((180 + (hour - noon) * 15.5) % 360) + 360) % 360
+  const t = (hour - rise) / (set - rise)
+  const elevation = t >= 0 && t <= 1 ? 62 * Math.sin(Math.PI * t) : -Math.min(25, (t < 0 ? rise - hour : hour - set) * 12)
+  return { azimuth, elevation }
+}
+
+const POINT_WORD = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' }
+
+function wallAzimuthOf(scene, view) {
+  const wall = scene.walls.find((w) => w.id === view.wall)
+  if (wall) return wall.azimuthDeg
+  const [dx, dz] = view.dir
+  return ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360
+}
+
+function trueAzimuth(scene, localDeg) {
+  return (((localDeg + (scene.environment?.orientationDeg ?? 0)) % 360) + 360) % 360
+}
+
+function clock(hour) {
+  const h = Math.floor(hour)
+  const m = Math.round((hour - h) * 60)
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+/**
+ * The light, in words an image model follows: time and sun height, where the
+ * sun stands relative to the windows (and this view), weather, colour
+ * temperature and the lamps. Falls back to the legacy preset sentence.
+ */
+export function environmentText(scene, view) {
+  const env = scene.environment
+  if (!env) return `${LIGHT_TEXT[scene.lighting]}.`
+  const el = env.sunElevationDeg
+  const parts = []
+  const when =
+    el < -4
+      ? 'night'
+      : el < 0
+        ? env.hour < 12
+          ? 'dawn twilight, before sunrise'
+          : 'blue-hour dusk just after sunset'
+        : el < 10
+          ? env.hour < 12
+            ? 'early morning, the sun just above the horizon'
+            : 'golden hour, the sun low on the horizon'
+          : el < 30
+            ? env.hour < 12
+              ? 'morning'
+              : 'late afternoon'
+            : 'midday, the sun high'
+  parts.push(`${clock(env.hour)} local time — ${when}.`)
+
+  const sunPoint = facing(env.sunAzimuthDeg)
+  const windows = env.windowsFace.map((p) => POINT_WORD[p])
+  if (windows.length) parts.push(`The windows face ${windows.join(' and ')}.`)
+
+  if (el > 0) {
+    if (env.weather === 'clear') {
+      const sunny = env.windowsFace.some((p) => {
+        const d = Math.abs(((POINT_INDEX[p] * 45 - env.sunAzimuthDeg + 540) % 360) - 180)
+        return d < 80
+      })
+      parts.push(
+        sunny
+          ? `Clear sky; the sun is in the ${sunPoint} at ${Math.round(el)}° and shines straight in through the windows, casting crisp ${el < 15 ? 'long, warm' : 'well-defined'} patches of sunlight and window-frame shadows across the floor.`
+          : `Clear sky; the sun is in the ${sunPoint} at ${Math.round(el)}°, not shining into these windows, so the room is lit by soft, bright indirect daylight from the sky.`
+      )
+    } else if (env.weather === 'overcast') {
+      parts.push('Overcast grey sky: soft, diffuse, shadowless daylight, slightly cool, low contrast.')
+    } else if (env.weather === 'rain') {
+      parts.push('Rainy day: heavy grey sky, raindrops and streaks visible on the window glass and falling outside, subdued cool daylight, the room feels cosy.')
+    } else {
+      parts.push('Snowy day: bright white overcast light, snow falling outside the windows and snow on the ground outside, cool soft daylight bouncing in.')
+    }
+  } else {
+    parts.push(
+      env.weather === 'rain'
+        ? 'Dark outside, rain on the window glass.'
+        : env.weather === 'snow'
+          ? 'Dark outside, snow falling past the windows, lit faintly.'
+          : el < -4
+            ? 'Dark night sky outside the windows.'
+            : 'Deep blue sky outside the windows.'
+    )
+  }
+
+  const temp = env.mood === 'warm' ? 'warm (about 2700 K)' : env.mood === 'cool' ? 'cool, crisp (about 4500 K)' : 'neutral white (about 3500 K)'
+  if (env.lamps <= 0.02) {
+    parts.push(el < 0 ? 'All interior lamps are switched off; only faint light from outside.' : 'Interior lamps are switched off.')
+  } else {
+    const level = env.lamps > 0.75 ? 'fully on' : env.lamps > 0.4 ? 'on, dimmed to about half' : 'on, dimmed low'
+    parts.push(
+      el < 4
+        ? `Interior lamps are ${level}, giving ${temp} pools of lamplight that are the main light source.`
+        : `Interior lamps are ${level}, ${temp}, secondary to the daylight.`
+    )
+  }
+  parts.push(`Overall colour temperature of the image: ${env.mood === 'warm' ? 'warm' : env.mood === 'cool' ? 'cool' : 'neutral, true to the paint colours'}.`)
+  if (view) parts.push(`The camera looks toward the ${facing(trueAzimuth(scene, wallAzimuthOf(scene, view)))}.`)
+  return parts.join(' ')
+}
+
+const POINT_INDEX = { N: 0, NE: 1, E: 2, SE: 3, S: 4, SW: 5, W: 6, NW: 7 }
+
+/* ------------------------------------------------------- reference images */
+
+const PUBLIC_PRODUCTS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'products')
+const PRODUCT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+/** Gemini takes up to ~14 reference images; a room rarely needs more than this. */
+const MAX_REFERENCES = 8
+
+/**
+ * `/products/<id>.webp` (from the client's `referenceImage`) → `<id>`, or
+ * undefined. Only the bare id survives, so no client string ever reaches the
+ * file system as a path.
+ */
+function productImageId(value) {
+  if (typeof value !== 'string' || value.length > 200) return undefined
+  const m = /(?:^|\/)products\/([^/]+)\.webp$/.exec(value)
+  return m && PRODUCT_ID_RE.test(m[1]) ? m[1] : undefined
+}
+
+const referenceCache = new Map()
+
+function readProductImage(id) {
+  if (referenceCache.has(id)) return referenceCache.get(id)
+  let data = null
+  try {
+    const file = path.join(PUBLIC_PRODUCTS, `${id}.webp`)
+    // Belt and braces: the id regex already excludes separators and dots.
+    if (path.dirname(file) === PUBLIC_PRODUCTS) data = fs.readFileSync(file).toString('base64')
+  } catch {
+    data = null
+  }
+  referenceCache.set(id, data)
+  return data
+}
+
+/**
+ * Packshots of the real products placed in the scene, for the image model:
+ * `[{ data: <base64>, mediaType: 'image/webp', label }]`, one per distinct
+ * product, at most MAX_REFERENCES. Pass `view` to keep only the pieces that
+ * view can see (the rest cannot be in the picture anyway).
+ */
+export function referenceImagesFor(scene, view) {
+  const out = []
+  const seen = new Set()
+  const items = view ? scene.items.filter((it) => visibleFrom(scene, view, it)) : scene.items
+  for (const it of items) {
+    if (!it.productImage || seen.has(it.productImage)) continue
+    seen.add(it.productImage)
+    const data = readProductImage(it.productImage)
+    if (!data) continue
+    out.push({
+      data,
+      mediaType: 'image/webp',
+      label: `Reference photo of the real product "${it.productName || pretty(it.catalogId)}" (${it.widthM}×${it.depthM}×${it.heightM} m). Place exactly this piece.`,
+    })
+    if (out.length >= MAX_REFERENCES) break
+  }
+  return out
+}
+
+function visibleFrom(scene, view, it) {
+  const { room } = scene
+  const [dx, dz] = view.dir
+  const cx = room.widthM / 2 - dx * (room.widthM / 2 - 0.3)
+  const cz = room.depthM / 2 - dz * (room.depthM / 2 - 0.3)
+  return (it.x - cx) * dx + (it.z - cz) * dz > 0.3
+}
+
+/**
+ * The image jobs for a scene: each view's prompt plus the reference photos
+ * of the real products that view shows. Use this instead of mapping
+ * `brief.renderPrompts` by hand, so the references are never forgotten:
+ *
+ *   const jobs = sceneJobs(scene, brief.renderPrompts)
+ *   await renderSceneAll({ jobs })
+ */
+export function sceneJobs(scene, renderPrompts) {
+  return renderPrompts.map((rp) => {
+    const view = SCENE_VIEWS.find((v) => v.angleId === rp.angleId)
+    const referenceImages = referenceImagesFor(scene, view)
+    return referenceImages.length ? { ...rp, referenceImages } : { ...rp }
+  })
 }

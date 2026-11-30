@@ -182,12 +182,14 @@ const bundle: Bundle = {
         },
         placeholder: {
           title: 'Modellar hali yuklanmagan',
-          body: 'Hozir oddiy shakllar qoʻyiladi: bu mebelning oʻlchami va joyini tekshirish uchun yetarli. Haqiqiy .glb modellar katalog tayyor boʻlganda oʻsha joyga tushadi.',
+          body: 'Katalogdagi haqiqiy 3D modellar asl oʻlchamida qoʻyiladi. Model yuklanguncha oʻrnida oddiy shakl turadi.',
         },
         items: {
           sofa: 'Divan',
           table: 'Stol',
           lamp: 'Chiroq',
+          chair: 'Kreslo',
+          plant: 'Oʻsimlik',
         },
       },
 
@@ -393,12 +395,14 @@ const bundle: Bundle = {
         },
         placeholder: {
           title: 'Модели ещё не загружены',
-          body: 'Сейчас ставятся простые формы — этого хватает, чтобы проверить габариты и место. Настоящие .glb встанут сюда же, когда каталог будет готов.',
+          body: 'Ставятся настоящие 3D-модели из каталога в реальном размере. Пока модель загружается, на её месте простая форма.',
         },
         items: {
           sofa: 'Диван',
           table: 'Стол',
           lamp: 'Светильник',
+          chair: 'Кресло',
+          plant: 'Растение',
         },
       },
 
@@ -604,12 +608,14 @@ const bundle: Bundle = {
         },
         placeholder: {
           title: 'Models are not loaded yet',
-          body: 'Plain shapes are placed for now — enough to check footprint and position. Real .glb models drop into the same slots once the catalog is ready.',
+          body: 'Real 3D models from the catalogue are placed at their true size. A plain shape stands in while a model loads.',
         },
         items: {
           sofa: 'Sofa',
           table: 'Table',
           lamp: 'Lamp',
+          chair: 'Armchair',
+          plant: 'Plant',
         },
       },
 
@@ -638,6 +644,31 @@ const bundle: Bundle = {
       },
     },
   },
+}
+
+/** Premium gate (`vrAr`) for the live screen. */
+const gate: Record<'uz' | 'ru' | 'en', Record<string, string>> = {
+  uz: {
+    eyebrow: 'Premium',
+    title: 'Xonangizda turib, telefon bilan atrofga qarang',
+    body: 'Giroskop bilan atrofga qarash va AR’da haqiqiy mebelni xonangizga qoʻyish Premium tarifida ochiladi.',
+    back: 'Orqaga',
+  },
+  ru: {
+    eyebrow: 'Premium',
+    title: 'Встаньте в комнате и осмотритесь с телефоном',
+    body: 'Обзор по гироскопу и настоящая мебель в AR в вашей комнате доступны в тарифе Premium.',
+    back: 'Назад',
+  },
+  en: {
+    eyebrow: 'Premium',
+    title: 'Stand in your room and look around with your phone',
+    body: 'Gyroscope look-around and placing real furniture in your room with AR come with Premium.',
+    back: 'Back',
+  },
+}
+for (const lang of ['uz', 'ru', 'en'] as const) {
+  ;(bundle[lang].live as Record<string, unknown>).gate = gate[lang]
 }
 
 export default bundle

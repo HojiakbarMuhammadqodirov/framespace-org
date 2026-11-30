@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Reveal } from '@/ui/Reveal'
+import { planCopyValues } from './plans'
 
 /**
  * §9 — FAQ.
@@ -160,14 +161,24 @@ const CSS = `
 }
 `
 
+/** The FAQ with every price filled in from server/plans.js. Shared with the
+ *  pages that publish the same questions as JSON-LD. */
+export function useFaqItems(): Item[] {
+  const { t, i18n } = useTranslation()
+  const raw = t('landing.faq.items', {
+    ...planCopyValues(i18n.language),
+    returnObjects: true,
+  }) as unknown
+  return Array.isArray(raw) ? (raw as Item[]) : []
+}
+
 export function Faq({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = {}) {
   const { t } = useTranslation()
   const Title = `h${headingLevel}` as 'h2' | 'h3'
   const uid = useId()
   const [open, setOpen] = useState<number | null>(0)
 
-  const raw = t('landing.faq.items', { returnObjects: true }) as unknown
-  const items: Item[] = Array.isArray(raw) ? (raw as Item[]) : []
+  const items = useFaqItems()
 
   return (
     <section className="fs-faq" aria-labelledby="fs-faq-title">
@@ -178,7 +189,7 @@ export function Faq({ headingLevel = 2 }: { headingLevel?: 2 | 3 } = {}) {
       <div className="fs-container">
         <div className="fs-grid">
           <Reveal className="fs-faq__head">
-            <span className="fs-eyebrow"><span className="fs-eyebrow__dot" aria-hidden="true" />{t('landing.faq.label')}</span>
+            <span className="fs-label">{t('landing.faq.label')}</span>
             <Title
               id="fs-faq-title"
               className="fs-h2"

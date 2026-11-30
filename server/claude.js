@@ -408,3 +408,147 @@ export async function buildSceneBrief({ scene, lines, views, description }) {
     effort: 'medium',
   })
 }
+
+// ------------------------------------------------------------- /api/furnish
+// One photo of a real room → which real catalog products to put in it, and
+// exactly where. Claude never prices anything here: it may only pick ids from
+// the list it is given (the schema's enum enforces that), and furnish.js
+// prices the picks from server/furnishCatalog.json.
+
+function furnishSchema(productIds) {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    required: ['room', 'design', 'selections', 'sceneNotes'],
+    properties: {
+      room: {
+        type: 'object',
+        additionalProperties: false,
+        required: [
+          'roomType',
+          'estimatedWidthM',
+          'estimatedDepthM',
+          'estimatedHeightM',
+          'existingFeatures',
+          'existingFurniture',
+          'lightingNotes',
+          'freeFloor',
+        ],
+        properties: {
+          roomType: { type: 'string', enum: ['living', 'bedroom', 'dining', 'kitchen', 'office', 'hallway', 'kids', 'other'] },
+          estimatedWidthM: { type: 'number', description: 'Visible room width in metres.' },
+          estimatedDepthM: { type: 'number', description: 'Visible room depth in metres.' },
+          estimatedHeightM: { type: 'number', description: 'Ceiling height in metres.' },
+          existingFeatures: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Fixed things that must stay: windows, doors, radiators, sockets, flooring (user language).',
+          },
+          existingFurniture: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Furniture already in the photo that stays (user language). Empty if the room is bare.',
+          },
+          lightingNotes: { type: 'string', description: 'Where light enters and from which side (user language).' },
+          freeFloor: {
+            type: 'string',
+            description: 'In English: which floor and wall areas are free for new furniture, described in image terms (left wall, under the window, foreground right...).',
+          },
+        },
+      },
+      design: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['summary', 'styleName'],
+        properties: {
+          styleName: { type: 'string', description: 'The style, as the user would read it (user language).' },
+          summary: {
+            type: 'string',
+            description: 'Two sentences to the person who lives there: what was placed and why it suits this room (user language).',
+          },
+        },
+      },
+      selections: {
+        type: 'array',
+        description: 'Three to six products, the most important piece first.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['productId', 'placement', 'imagePlacement', 'anchorX', 'anchorY', 'reason'],
+          properties: {
+            productId: { type: 'string', enum: productIds },
+            placement: {
+              type: 'string',
+              description: 'Where it goes, for the shopper (user language), e.g. "against the left wall, facing the window".',
+            },
+            imagePlacement: {
+              type: 'string',
+              description:
+                'In English, for an image-editing model: exact position in THIS photo (which wall, distance from window/door, foreground/background, left/right), orientation (what it faces), and what it must not cover.',
+            },
+            anchorX: { type: 'number', description: 'Horizontal position of the piece centre in the photo, 0 = left edge, 1 = right edge.' },
+            anchorY: { type: 'number', description: 'Vertical position where the piece touches the floor in the photo, 0 = top, 1 = bottom.' },
+            reason: { type: 'string', description: 'One short sentence why this piece (user language).' },
+          },
+        },
+      },
+      sceneNotes: {
+        type: 'string',
+        description:
+          'In English: anything else the image model must respect in this photo — clutter to leave alone, glossy floor, mirrors, where shadows fall.',
+      },
+    },
+  }
+}
+
+const FURNISH_SYSTEM = `You are the furnishing engine behind FrameSpace. A shopper sends ONE photograph of their real room. You choose real products from the store catalog given to you and say precisely where each one goes in that photo; an image model then edits the photo to place those exact products.
+
+Read the room first: what kind of room it is, its size (use door height ~2.0 m, sockets, floorboards, windows), where the free floor and wall space is, what furniture already stands there and stays, and where the light comes from.
+
+Choose 3 to 6 products:
+- Only ids from the catalog list. Never invent a product.
+- They must physically fit: compare each product's width/depth in cm with the free space you see. Leave walking room and keep doors, windows and radiators clear.
+- Suit the room type and the style asked for; mix styles only when the catalog lacks a fitting piece.
+- If a budget is given, the sum of prices must not exceed it. Prefer fewer, better pieces over cheap filler.
+- If the shopper asked for specific products, include them.
+- Do not pick a second piece for a job already done by furniture in the photo (no second sofa next to an existing one), unless asked.
+
+For each piece give an exact placement an image-editing model can follow: wall, side of the frame, foreground or background, what it faces, and anchor coordinates in the photo. Pieces must not overlap each other.`
+
+/**
+ * @param {object} input
+ * @param {{data:string, mediaType:string}} input.photo
+ * @param {Array<object>} input.catalog   rows from furnishCatalog.json
+ * @param {string} input.style
+ * @param {number|null} input.budgetUzs
+ * @param {string} input.notes
+ * @param {string[]} input.mustInclude    product ids the shopper asked for
+ * @param {string} input.locale
+ */
+export async function buildFurnishPlan({ photo, catalog, style, budgetUzs, notes, mustInclude = [], locale = 'uz' }) {
+  const language = LANGUAGE_NAME[locale] || LANGUAGE_NAME.uz
+  const lines = catalog.map((p) => {
+    const d = p.dimensions
+    return `${p.id} | ${p.names.en} | ${p.category} | ${p.style} | rooms: ${p.rooms.join('/')} | ${d.widthCm}×${d.depthCm}×${d.heightCm} cm | ${p.priceUzs} UZS | ${p.color}; ${p.materials.join(', ')}`
+  })
+  const text = [
+    'Catalog (id | name | category | style | rooms | W×D×H | price | colour; materials):',
+    ...lines,
+    '',
+    `Style the shopper chose: ${style}.`,
+    budgetUzs ? `Budget: at most ${budgetUzs} UZS for everything you choose.` : 'No budget set: choose at sensible mid-range.',
+    mustInclude.length ? `The shopper asked to include: ${mustInclude.join(', ')}.` : '',
+    notes ? `Their note, in their own words: "${notes}"` : '',
+    `Write the shopper-facing fields (styleName, summary, existingFeatures, existingFurniture, lightingNotes, placement, reason) in ${language}. Write freeFloor, imagePlacement and sceneNotes in English.`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  return callStructured({
+    system: FURNISH_SYSTEM,
+    content: [imageBlock(photo), { type: 'text', text }],
+    schema: furnishSchema(catalog.map((p) => p.id)),
+    maxTokens: 12000,
+    effort: 'medium',
+  })
+}

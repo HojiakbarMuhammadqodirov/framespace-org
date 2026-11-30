@@ -22,13 +22,21 @@ import {
 import {
   builderPieceFor,
   finishesFor,
-  getProduct,
   relatedProducts,
   type FinishKey,
   type Product,
 } from '@/features/catalog/data'
 import { useCount, useMoney } from '@/features/catalog/money'
 import { ProductGrid, ProductGridStyles } from '@/features/catalog/ProductGrid'
+import {
+  isStoreProduct,
+  productBlurb,
+  productName,
+  relatedFrom,
+  trackStoreView,
+  useCatalogProduct,
+  useCatalogProducts,
+} from '@/features/catalog/store'
 import { getStore } from '@/features/business/data'
 
 /**
@@ -134,6 +142,33 @@ const CSS = `
   pointer-events: none;
 }
 .cdet__canvas { position: absolute; inset: 0; }
+/* a store's own photos: the main one fills the plate, the rest are thumbs */
+.cdet__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cdet__thumbs {
+  position: absolute;
+  z-index: 2;
+  left: var(--s4);
+  right: var(--s4);
+  bottom: var(--s4);
+  display: flex;
+  gap: var(--s2);
+  overflow-x: auto;
+}
+.cdet__thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  cursor: pointer;
+}
+.cdet__thumb[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.cdet__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cdet__thumb--3d { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--text-strong); }
 .cdet__plate--touch { touch-action: pan-y; }
 .cdet__plate--armed { touch-action: none; box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 1px var(--hairline); }
 .cdet__hint {
@@ -148,6 +183,8 @@ const CSS = `
   align-items: flex-end;
   pointer-events: none;
 }
+/* thumbs along the bottom: the hints sit above them */
+.cdet__hint--raised { bottom: calc(var(--s4) + 56px + var(--s3)); }
 .cdet__arm {
   pointer-events: auto;
   margin-inline-start: auto;
@@ -500,13 +537,7 @@ function DimH({ x1, x2, y, text }: { x1: number; x2: number; y: number; text: st
         stroke="var(--border-strong)"
         strokeWidth="1"
       />
-      <text
-        x={(x1 + x2) / 2}
-        y={y + 14}
-        textAnchor="middle"
-        fill="var(--text-muted)"
-        style={LABEL}
-      >
+      <text x={(x1 + x2) / 2} y={y + 14} textAnchor="middle" fill="var(--text-muted)" style={LABEL}>
         {text}
       </text>
     </g>
@@ -544,12 +575,18 @@ function FrontElevation({ product, unit }: { product: Product; unit: string }) {
   const scale = Math.min((box.x1 - box.x0) / widthCm, 84 / heightCm)
   const w = widthCm * scale
   const h = heightCm * scale
-  const x0 = box.x0 + ((box.x1 - box.x0) - w) / 2
+  const x0 = box.x0 + (box.x1 - box.x0 - w) / 2
   const y0 = box.yBase - h
   const seatY = seatHeightCm ? box.yBase - seatHeightCm * scale : null
 
   return (
-    <svg viewBox="0 0 220 160" width="100%" style={{ display: 'block', height: 'auto' }} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 220 160"
+      width="100%"
+      style={{ display: 'block', height: 'auto' }}
+      fill="none"
+      aria-hidden="true"
+    >
       <g stroke={STROKE} strokeWidth="1.25" strokeLinejoin="round">
         <rect x={x0} y={y0} width={w} height={h} rx="3" />
         {seatY !== null && <path d={`M${x0} ${seatY} L${x0 + w} ${seatY}`} strokeDasharray="3 4" />}
@@ -560,7 +597,12 @@ function FrontElevation({ product, unit }: { product: Product; unit: string }) {
       <DimH x1={x0} x2={x0 + w} y={box.yBase + 14} text={`${widthCm} ${unit}`} />
       <DimV y1={y0} y2={box.yBase} x={x0 - 10} text={`${heightCm} ${unit}`} />
       {seatHeightCm && (
-        <DimV y1={seatY as number} y2={box.yBase} x={x0 + w + 16} text={`${seatHeightCm} ${unit}`} />
+        <DimV
+          y1={seatY as number}
+          y2={box.yBase}
+          x={x0 + w + 16}
+          text={`${seatHeightCm} ${unit}`}
+        />
       )}
     </svg>
   )
@@ -573,11 +615,17 @@ function PlanElevation({ product, unit }: { product: Product; unit: string }) {
   const scale = Math.min((box.x1 - box.x0) / widthCm, (box.y1 - box.y0) / depthCm)
   const w = widthCm * scale
   const d = depthCm * scale
-  const x0 = box.x0 + ((box.x1 - box.x0) - w) / 2
-  const y0 = box.y0 + ((box.y1 - box.y0) - d) / 2
+  const x0 = box.x0 + (box.x1 - box.x0 - w) / 2
+  const y0 = box.y0 + (box.y1 - box.y0 - d) / 2
 
   return (
-    <svg viewBox="0 0 220 160" width="100%" style={{ display: 'block', height: 'auto' }} fill="none" aria-hidden="true">
+    <svg
+      viewBox="0 0 220 160"
+      width="100%"
+      style={{ display: 'block', height: 'auto' }}
+      fill="none"
+      aria-hidden="true"
+    >
       <g stroke={STROKE} strokeWidth="1.25" strokeLinejoin="round">
         <rect x={x0} y={y0} width={w} height={d} rx="3" />
         <path d={`M${x0} ${y0} L${x0 + w} ${y0 + d}`} strokeDasharray="2 5" opacity="0.45" />
@@ -612,7 +660,11 @@ function DrawnDimension({
       initial={{ scaleX: 0 }}
       whileInView={{ scaleX: 1 }}
       viewport={{ once: true, margin: '-10% 0px' }}
-      transition={{ duration: reduced ? 0 : 0.5, ease: EASE, delay: reduced ? 0 : delay }}
+      transition={{
+        duration: reduced ? 0 : 0.5,
+        ease: EASE,
+        delay: reduced ? 0 : delay,
+      }}
     >
       <DimensionLine value={value} unit={unit} label={label} />
     </motion.div>
@@ -638,6 +690,14 @@ function Missing() {
   )
 }
 
+function Loading() {
+  const { t } = useTranslation()
+  return (
+    <div className="fs-container" style={{ paddingBlock: 'var(--s24)' }} aria-busy="true">
+      <span className="fs-label">{t('catalog.detail.loading')}</span>
+    </div>
+  )
+}
 
 /* ------------------------------------------------------------------- page */
 
@@ -653,11 +713,46 @@ export function CatalogItem() {
   const [armed, setArmed] = useState(false)
   const [finish, setFinish] = useState<FinishKey | null>(null)
 
-  const product = useMemo(() => getProduct(id), [id])
-  const related = useMemo(() => (product ? relatedProducts(product.id, 3) : []), [product])
-  const finishes = useMemo(() => (product ? finishesFor(product) : []), [product])
+  const { status, product } = useCatalogProduct(id)
+  const { products: pool } = useCatalogProducts()
+  const fromStore = product ? isStoreProduct(product) : false
+  const related = useMemo(
+    () =>
+      product ? (fromStore ? relatedFrom(product, pool, 3) : relatedProducts(product.id, 3)) : [],
+    [product, fromStore, pool],
+  )
+  // A store's stand-in model has no finishes of its own to offer.
+  const finishes = useMemo(
+    () => (product && !fromStore ? finishesFor(product) : []),
+    [product, fromStore],
+  )
+  const [photoIndex, setPhotoIndex] = useState(0)
+  const photos =
+    fromStore && product
+      ? product.images?.length
+        ? product.images
+        : product.imageUrl
+          ? [product.imageUrl]
+          : []
+      : []
+  // A store's own .glb (generated or uploaded) is shown first when it has one;
+  // its photos sit beside it as thumbs. `photoIndex === -1` is the 3D view.
+  const storeModel = fromStore && product?.modelUrl ? product.modelUrl : null
+  const show3d = photos.length === 0 || (Boolean(storeModel) && photoIndex < 0)
+  useEffect(() => {
+    setPhotoIndex(storeModel ? -1 : 0)
+  }, [storeModel])
 
-  const saved = useSaved((state) => (product ? state.items.some((item) => item.id === product.id) : false))
+  // Count a store product's page view once per piece. Fire-and-forget.
+  const viewed = product && fromStore ? product.id : null
+  useEffect(() => {
+    if (viewed && product) trackStoreView(product)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewed])
+
+  const saved = useSaved((state) =>
+    product ? state.items.some((item) => item.id === product.id) : false,
+  )
   const save = useSaved((state) => state.save)
   const unsave = useSaved((state) => state.remove)
 
@@ -679,12 +774,14 @@ export function CatalogItem() {
     setArmed(false)
     setOrbiting(false)
     setFinish(null)
+    setPhotoIndex(0)
   }, [id])
 
+  if (status === 'loading') return <Loading />
   if (!product) return <Missing />
 
-  const name = t(`catalog.products.${product.nameKey}.name`)
-  const blurb = t(`catalog.products.${product.nameKey}.blurb`)
+  const name = productName(product, t)
+  const blurb = productBlurb(product, t)
   const unit = t('catalog.detail.cm')
   const current = finishes.find((f) => f.key === finish) ?? finishes[0]
   const palette = current?.palette ?? product.palette
@@ -694,7 +791,10 @@ export function CatalogItem() {
     initial: { opacity: 0, y: 12 },
     whileInView: { opacity: 1, y: 0 },
     viewport: { once: true, margin: '-10% 0px' },
-    transition: { duration: reduced ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] as const },
+    transition: {
+      duration: reduced ? 0 : 0.7,
+      ease: [0.22, 1, 0.36, 1] as const,
+    },
   }
 
   // Fast entry choreography for the buy column: kicker, then the headline's
@@ -702,12 +802,17 @@ export function CatalogItem() {
   const fadeUp = (delay = 0) => ({
     initial: { opacity: 0, y: 10 },
     animate: { opacity: 1, y: 0 },
-    transition: { duration: reduced ? 0 : 0.36, ease: EASE, delay: reduced ? 0 : delay },
+    transition: {
+      duration: reduced ? 0 : 0.36,
+      ease: EASE,
+      delay: reduced ? 0 : delay,
+    },
   })
 
   // Pieces the builder can draw open it with the piece already in the room;
   // the rest (curtains, paint, wall panels) go to the photo flow.
-  const piece = builderPieceFor(product)
+  // A store's piece has no builder model yet: it goes to the photo flow.
+  const piece = fromStore ? null : builderPieceFor(product)
   const photoTo = `/app/capture?product=${encodeURIComponent(product.slug)}`
   const placeTo = piece
     ? `/app/room/new?add=${encodeURIComponent(piece)}&from=${encodeURIComponent(product.slug)}`
@@ -716,9 +821,10 @@ export function CatalogItem() {
   const contactTo = `/contact?product=${encodeURIComponent(product.slug)}`
   // Only some makers have a public store page yet; for the rest, the seller
   // link is a catalog search for their brand rather than a 404.
-  const sellerTo = getStore(product.vendorSlug)
-    ? `/store/${product.vendorSlug}`
-    : `/catalog?q=${encodeURIComponent(product.brand)}`
+  const sellerTo =
+    fromStore || getStore(product.vendorSlug)
+      ? `/store/${product.vendorSlug}`
+      : `/catalog?q=${encodeURIComponent(product.brand)}`
   const interactive = coarse ? armed : true
   const off =
     product.compareAtUzs && product.compareAtUzs > product.priceUzs
@@ -744,17 +850,32 @@ export function CatalogItem() {
     { key: 'brand', value: product.brand },
     { key: 'category', value: t(`catalog.categories.${product.category}`) },
     { key: 'style', value: t(`catalog.styles.${product.style}`) },
-    { key: 'room', value: product.rooms.map((r) => t(`catalog.rooms.${r}`)).join(' · ') },
+    {
+      key: 'room',
+      value: product.rooms.map((r) => t(`catalog.rooms.${r}`)).join(' · '),
+    },
     {
       key: 'materials',
       value: product.materialKeys.map((m) => t(`catalog.materials.${m}`)).join(' · '),
     },
-    { key: 'colour', value: t(`catalog.colors.${product.colorKey}`) },
-    { key: 'weight', value: `${product.weightKg} ${t('catalog.detail.kg')}` },
-    { key: 'lead', value: t('catalog.card.leadTime', { days: product.leadTimeDays }) },
-    { key: 'rating', value: `${product.rating.toFixed(1)} / 5 · ${count(product.reviews)}` },
+    {
+      key: 'colour',
+      value: product.colorKey ? t(`catalog.colors.${product.colorKey}`) : '',
+    },
+    {
+      key: 'weight',
+      value: product.weightKg ? `${product.weightKg} ${t('catalog.detail.kg')}` : '',
+    },
+    {
+      key: 'lead',
+      value: t('catalog.card.leadTime', { days: product.leadTimeDays }),
+    },
+    {
+      key: 'rating',
+      value: product.reviews ? `${product.rating.toFixed(1)} / 5 · ${count(product.reviews)}` : '',
+    },
     { key: 'sku', value: product.id.toUpperCase() },
-  ]
+  ].filter((spec) => spec.value)
 
   const fullStars = Math.round(product.rating)
 
@@ -777,11 +898,20 @@ export function CatalogItem() {
           description: blurb,
           brand: { '@type': 'Brand', name: product.brand },
           sku: product.id.toUpperCase(),
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: product.rating.toFixed(1),
-            reviewCount: product.reviews,
-          },
+          ...(photos[0]
+            ? {
+                image: photos.map((src) => new URL(src, window.location.origin).toString()),
+              }
+            : {}),
+          ...(product.reviews
+            ? {
+                aggregateRating: {
+                  '@type': 'AggregateRating',
+                  ratingValue: product.rating.toFixed(1),
+                  reviewCount: product.reviews,
+                },
+              }
+            : {}),
           offers: {
             '@type': 'Offer',
             price: String(product.priceUzs),
@@ -818,7 +948,7 @@ export function CatalogItem() {
                       : 'cdet__plate cdet__plate--touch'
                     : 'cdet__plate'
                 }
-                data-cursor={t('catalog.detail.dragHint')}
+                data-cursor={show3d ? t('catalog.detail.dragHint') : undefined}
                 onPointerDown={() => {
                   if (interactive) setOrbiting(true)
                 }}
@@ -835,49 +965,88 @@ export function CatalogItem() {
                   </StatusPip>
                 </span>
 
-                <div className="cdet__canvas">
-                  <ProductViewer
-                    model={product.model}
-                    palette={palette}
-                    interactive={interactive}
-                    shadows
-                    spin={!orbiting && !armed && !reduced}
-                    spinSpeed={0.18}
-                    style={{ width: '100%', height: '100%' }}
-                    label={name}
+                {!show3d ? (
+                  <img
+                    className="cdet__photo"
+                    src={photos[Math.min(Math.max(0, photoIndex), photos.length - 1)]}
+                    alt={name}
                   />
-                </div>
+                ) : (
+                  <div className="cdet__canvas">
+                    <ProductViewer
+                      model={product.model}
+                      palette={palette}
+                      src={storeModel}
+                      sizeCm={storeModel ? { w: widthCm, d: depthCm, h: heightCm } : null}
+                      interactive={interactive}
+                      shadows
+                      spin={!orbiting && !armed && !reduced}
+                      spinSpeed={0.18}
+                      style={{ width: '100%', height: '100%' }}
+                      label={name}
+                    />
+                  </div>
+                )}
+                {photos.length + (storeModel ? 1 : 0) > 1 && (
+                      <div className="cdet__thumbs">
+                        {storeModel && (
+                          <button
+                            type="button"
+                            className="cdet__thumb cdet__thumb--3d"
+                            aria-pressed={show3d}
+                            aria-label={`${name} — 3D`}
+                            onClick={() => setPhotoIndex(-1)}
+                          >
+                            3D
+                          </button>
+                        )}
+                        {photos.map((src, i) => (
+                          <button
+                            key={src}
+                            type="button"
+                            className="cdet__thumb"
+                            aria-pressed={i === photoIndex}
+                            aria-label={`${name} ${i + 1}/${photos.length}`}
+                            onClick={() => setPhotoIndex(i)}
+                          >
+                            <img src={src} alt="" loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                )}
 
-                <span className="cdet__hint">
-                  {!coarse && (
-                    <>
+                {show3d && (
+                  <span className={photos.length > 0 ? 'cdet__hint cdet__hint--raised' : 'cdet__hint'}>
+                    {!coarse && (
+                      <>
+                        <span className="cdet__chip">
+                          <Mono value={t('catalog.detail.rotateHint')} />
+                        </span>
+                        <span className="cdet__chip">
+                          <Mono value={t('catalog.detail.zoomHint')} />
+                        </span>
+                      </>
+                    )}
+                    {coarse && armed && (
                       <span className="cdet__chip">
-                        <Mono value={t('catalog.detail.rotateHint')} />
+                        <Mono value={t('catalog.detail.rotateHintTouch')} />
                       </span>
-                      <span className="cdet__chip">
-                        <Mono value={t('catalog.detail.zoomHint')} />
-                      </span>
-                    </>
-                  )}
-                  {coarse && armed && (
-                    <span className="cdet__chip">
-                      <Mono value={t('catalog.detail.rotateHintTouch')} />
-                    </span>
-                  )}
-                  {coarse && (
-                    <button
-                      type="button"
-                      className={armed ? 'cdet__arm cdet__arm--done' : 'cdet__arm'}
-                      aria-pressed={armed}
-                      onClick={() => {
-                        setArmed((value) => !value)
-                        setOrbiting(false)
-                      }}
-                    >
-                      {armed ? t('catalog.detail.done') : t('catalog.detail.tapToRotate')}
-                    </button>
-                  )}
-                </span>
+                    )}
+                    {coarse && (
+                      <button
+                        type="button"
+                        className={armed ? 'cdet__arm cdet__arm--done' : 'cdet__arm'}
+                        aria-pressed={armed}
+                        onClick={() => {
+                          setArmed((value) => !value)
+                          setOrbiting(false)
+                        }}
+                      >
+                        {armed ? t('catalog.detail.done') : t('catalog.detail.tapToRotate')}
+                      </button>
+                    )}
+                  </span>
+                )}
               </div>
             </motion.div>
           </div>
@@ -898,13 +1067,17 @@ export function CatalogItem() {
             />
 
             <motion.div className="cdet__rating" {...fadeUp(0.16)}>
-              <span className="cdet__stars" aria-hidden="true">
-                {'★'.repeat(fullStars)}
-                <span style={{ opacity: 0.28 }}>{'★'.repeat(Math.max(0, 5 - fullStars))}</span>
-              </span>
-              <b>{product.rating.toFixed(1)}</b>
-              <span>{t('catalog.detail.reviews', { count: product.reviews })}</span>
-              <span className="cdet__sep" aria-hidden="true" />
+              {product.reviews > 0 && (
+                <>
+                  <span className="cdet__stars" aria-hidden="true">
+                    {'★'.repeat(fullStars)}
+                    <span style={{ opacity: 0.28 }}>{'★'.repeat(Math.max(0, 5 - fullStars))}</span>
+                  </span>
+                  <b>{product.rating.toFixed(1)}</b>
+                  <span>{t('catalog.detail.reviews', { count: product.reviews })}</span>
+                  <span className="cdet__sep" aria-hidden="true" />
+                </>
+              )}
               <span>
                 {t('catalog.detail.placements')}: <b>{count(product.placements)}</b>
               </span>
@@ -930,7 +1103,11 @@ export function CatalogItem() {
                     {t('catalog.detail.finish')}: <b>{t(`catalog.finishes.${current.key}`)}</b>
                   </span>
                 </div>
-                <ul className="cdet__swatches" role="radiogroup" aria-label={t('catalog.detail.finish')}>
+                <ul
+                  className="cdet__swatches"
+                  role="radiogroup"
+                  aria-label={t('catalog.detail.finish')}
+                >
                   {finishes.map((option) => {
                     const label = t(`catalog.finishes.${option.key}`)
                     const checked = option.key === current.key
@@ -996,13 +1173,20 @@ export function CatalogItem() {
               </StatusPip>
               <Mono
                 label={t('catalog.detail.spec.lead')}
-                value={t('catalog.card.leadTime', { days: product.leadTimeDays })}
+                value={t('catalog.card.leadTime', {
+                  days: product.leadTimeDays,
+                })}
               />
               <Mono label={t('catalog.detail.views')} value={count(product.views)} />
             </motion.div>
 
             <motion.div className="cdet__aux" {...fadeUp(0.4)}>
-              <button type="button" className="cdet__save" aria-pressed={saved} onClick={toggleSave}>
+              <button
+                type="button"
+                className="cdet__save"
+                aria-pressed={saved}
+                onClick={toggleSave}
+              >
                 <span aria-hidden="true">{saved ? '♥' : '♡'}</span>
                 {saved ? t('catalog.detail.saved') : t('catalog.detail.save')}
               </button>
@@ -1086,7 +1270,9 @@ export function CatalogItem() {
           </div>
 
           <div style={{ marginTop: 'var(--s8)' }}>
-            <Notice>{t('catalog.notice.modelData')}</Notice>
+            <Notice>
+              {fromStore ? t('catalog.notice.storeData') : t('catalog.notice.modelData')}
+            </Notice>
           </div>
         </motion.section>
 

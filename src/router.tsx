@@ -6,6 +6,9 @@ import { PublicLayout } from '@/layouts/PublicLayout'
 import { ImmersiveLayout } from '@/layouts/ImmersiveLayout'
 import { Placeholder } from '@/pages/Placeholder'
 import { ensureSections } from '@/i18n/config'
+// Mounted once: renders the upgrade sheet any screen asks for (openUpgrade).
+// Imported directly, not via the feature index, so the sheet stays lazy.
+import { UpgradeHost } from '@/features/paywall/UpgradeHost'
 // Small and import-light: the gates decide synchronously whether a project
 // route can mount, so they must not sit behind a lazy chunk of their own.
 import { NewRoomRedirect, ProjectGate, RoomRoute } from '@/pages/app/ProjectGate'
@@ -26,7 +29,6 @@ function page<T>(load: () => Promise<T>, pick: (m: T) => React.ComponentType) {
 /* Every other route is its own chunk. The 3D-heavy ones especially must never
    land in the entry bundle. */
 const Styleguide = lazy(() => import('@/pages/Styleguide'))
-const LegacyApp = lazy(() => import('@/App.jsx'))
 const NotFound = page(() => import('@/pages/NotFound'), (m) => m.NotFound)
 
 const Gallery = page(() => import('@/pages/public/Gallery'), (m) => m.Gallery)
@@ -47,10 +49,13 @@ const Signup = page(() => import('@/pages/auth/Signup'), (m) => m.Signup)
 const Dashboard = page(() => import('@/pages/app/Dashboard'), (m) => m.Dashboard)
 const Saved = page(() => import('@/pages/app/Saved'), (m) => m.Saved)
 const Settings = page(() => import('@/pages/app/Settings'), (m) => m.Settings)
+const Upgrade = page(() => import('@/features/paywall/UpgradePage'), (m) => m.UpgradePage)
 const Capture = page(() => import('@/pages/app/Capture'), (m) => m.Capture)
 const Result = page(() => import('@/pages/app/Result'), (m) => m.Result)
 const Live = page(() => import('@/pages/app/Live'), (m) => m.Live)
 const RoomBuilder = page(() => import('@/pages/app/RoomBuilder'), (m) => m.RoomBuilder)
+const House = page(() => import('@/pages/app/House'), (m) => m.HousePage)
+const NewHouse = page(() => import('@/pages/app/House'), (m) => m.NewHouseRedirect)
 
 const Catalog = page(() => import('@/pages/Catalog'), (m) => m.Catalog)
 const CatalogItem = page(() => import('@/pages/CatalogItem'), (m) => m.CatalogItem)
@@ -60,16 +65,7 @@ const BizProducts = page(() => import('@/pages/business/Products'), (m) => m.Pro
 const BizLeads = page(() => import('@/pages/business/Leads'), (m) => m.Leads)
 const BizAnalytics = page(() => import('@/pages/business/Analytics'), (m) => m.Analytics)
 const BizBranding = page(() => import('@/pages/business/Branding'), (m) => m.Branding)
-const BizTeam = page(() => import('@/pages/business/Team'), (m) => m.Team)
 const StorePage = page(() => import('@/pages/business/StorePage'), (m) => m.StorePage)
-
-function Legacy() {
-  return (
-    <div className="legacy-root">
-      <LegacyApp />
-    </div>
-  )
-}
 
 /** The old "new project" placeholder: every such CTA now starts in capture.
     The query (?style=, ?mode=, ?product=) carries over untouched. */
@@ -115,6 +111,7 @@ function AppRoutes() {
         <Route path="/app/new" element={<NewProjectRedirect />} />
         <Route path="/app/saved" element={<Saved />} />
         <Route path="/app/settings" element={<Settings />} />
+        <Route path="/app/upgrade" element={<Upgrade />} />
         {/* Capture keeps the header; PublicLayout drops the dock and footer. */}
         <Route path="/app/capture" element={<Capture />} />
         {/* Capture navigates to /app/result/:id; the brief's sitemap
@@ -133,7 +130,7 @@ function AppRoutes() {
         <Route path="/business/leads" element={<Navigate to="/business/orders-leads" replace />} />
         <Route path="/business/analytics" element={<BizAnalytics />} />
         <Route path="/business/branding" element={<BizBranding />} />
-        <Route path="/business/team" element={<BizTeam />} />
+        <Route path="/business/team" element={<Navigate to="/business" replace />} />
 
         {/* a store's branded public catalog */}
         <Route path="/store/:slug" element={<StorePage />} />
@@ -164,6 +161,9 @@ function AppRoutes() {
             page is its own project instead of one shared scratch scene. */}
         <Route path="/app/room/new" element={<NewRoomRedirect />} />
         <Route path="/app/room/:id" element={<RoomRoute><RoomBuilder /></RoomRoute>} />
+        {/* Full house (Premium): several builder rooms as one home. */}
+        <Route path="/app/house/new" element={<NewHouse />} />
+        <Route path="/app/house/:id" element={<House />} />
       </Route>
 
       {/* Outside every shell. */}
@@ -175,15 +175,8 @@ function AppRoutes() {
           </Suspense>
         }
       />
-      <Route
-        path="/legacy"
-        element={
-          <Suspense fallback={null}>
-            <Legacy />
-          </Suspense>
-        }
-      />
-      <Route path="/legacy/*" element={<Navigate to="/legacy" replace />} />
+      {/* The old prototype app is gone; old links land on the home page. */}
+      <Route path="/legacy/*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }
@@ -193,6 +186,7 @@ export function Router() {
     <BrowserRouter>
       <Cursor />
       <AppRoutes />
+      <UpgradeHost />
     </BrowserRouter>
   )
 }

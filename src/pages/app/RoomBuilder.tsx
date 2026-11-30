@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useReducedMotion } from 'framer-motion'
 
@@ -8,7 +8,15 @@ import { BuilderScene } from '@/three/builder/BuilderScene'
 import { useMediaQuery } from '@/lib/useMediaQuery'
 import { Seo } from '@/lib/seo'
 
-import { useBuilder, useBuilderSaved } from '@/features/room-builder/store'
+import { useBuilder, useBuilderSaved, upgradeScene } from '@/features/room-builder/store'
+import { gyroSource } from '@/features/room-builder/lookAround'
+import { sampleScene } from '@/features/room-builder/sample'
+import type { Scene } from '@/features/room-builder/types'
+import { useLiveOrientation } from '@/features/live/useLiveOrientation'
+import { useEntitlement, useRequireFeature } from '@/features/paywall/hooks'
+import { LockedCard } from '@/features/paywall/Paywall'
+import { PageFallback } from '@/layouts/PageFallback'
+import { readScene, sceneItemCount } from '@/store/roomScene'
 import { CATALOG } from '@/features/room-builder/catalog'
 import { useBuilderShortcuts } from '@/features/room-builder/useShortcuts'
 import type { FixtureKind, ViewMode } from '@/features/room-builder/types'
@@ -266,6 +274,65 @@ const CSS = `
 .rb-pill-btn:focus-visible .rb-pill { outline: 2px solid var(--focus); outline-offset: 2px; }
 .rb-pill-btn[aria-pressed='false'] .rb-pill::before { background: var(--text-muted); }
 .rb-pill-btn[aria-pressed='true'] .rb-pill { color: var(--text-strong); }
+
+/* ---- look around (phones) --------------------------------------------- */
+.rb-look {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--bezel-ring);
+  border-radius: var(--radius-full);
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  cursor: pointer;
+}
+.rb-look[aria-pressed='true'] { background: var(--text-strong); color: var(--bg); border-color: var(--text-strong); }
+.rb-look:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rb-hud--note {
+  left: var(--s3);
+  right: var(--s3);
+  top: calc(var(--s3) + 110px);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius-xl);
+  font-size: 12px;
+  color: var(--text);
+}
+.rb-houselink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--bezel-ring);
+  border-radius: var(--radius-full);
+  background: var(--bg-raised);
+  color: var(--text-strong);
+  font-size: 12px;
+  text-decoration: none;
+}
+.rb-houselink:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- read-only preview (no room3d) ------------------------------------ */
+.rb-preview__gate {
+  position: absolute;
+  z-index: 4;
+  right: calc(var(--bezel-pad) + var(--s4));
+  bottom: calc(var(--bezel-pad) + var(--s4));
+  width: min(360px, calc(100% - var(--s8)));
+}
+.rb-preview__tag {
+  position: absolute;
+  z-index: 3;
+  top: var(--s3);
+  left: var(--s3);
+}
+@media (max-width: 767px) {
+  .rb-preview__gate { position: static; width: auto; margin-top: var(--bezel-pad); }
+}
 
 /* ---- phone selection toolbar ------------------------------------------- */
 .rb-hud--sel {
@@ -542,7 +609,7 @@ function SparkIcon() {
   )
 }
 
-export function RoomBuilder() {
+function RoomEditor() {
   const { t } = useTranslation()
   const { id } = useParams<{ id?: string }>()
   const wide = useMediaQuery('(min-width: 1024px)')
@@ -591,6 +658,37 @@ export function RoomBuilder() {
   const selectionKey = useBuilder((s) => (s.selection ? `${s.selection.kind}:${s.selection.id}` : null))
   const savedAt = useBuilderSaved((s) => s.savedAt)
   const [showSaved, setShowSaved] = useState(false)
+  const houseId = params.get('house')
+
+  // Look around (phones, inside view): the device's orientation drives the camera.
+  const lookAround = useBuilder((s) => s.lookAround)
+  const setLookAround = useBuilder((s) => s.setLookAround)
+  const orientation = useLiveOrientation(lookAround)
+  const [lookNote, setLookNote] = useState<string | null>(null)
+  const requireVr = useRequireFeature('vrAr')
+  useEffect(() => {
+    gyroSource.current = orientation
+  }, [orientation])
+  useEffect(() => () => useBuilder.getState().setLookAround(false), [])
+
+  function toggleLookAround() {
+    if (lookAround) {
+      setLookAround(false)
+      return
+    }
+    requireVr(() => {
+      setLookNote(null)
+      // iOS only honours the permission request inside this very tap.
+      void orientation.request().then((result) => {
+        if (result === 'granted') {
+          if (useBuilder.getState().view !== 'walk') useBuilder.getState().setView('walk')
+          setLookAround(true)
+        } else {
+          setLookNote(result === 'denied' ? t('builder.look.denied') : t('builder.look.unsupported'))
+        }
+      })
+    })
+  }
 
   useBuilderShortcuts()
 
@@ -763,7 +861,19 @@ export function RoomBuilder() {
       <header className="rb-head">
         <div className="rb-head__text">
           <div className="rb-head__tags">
-            <Pill>{t('builder.eyebrow')}</Pill>
+            {houseId ? (
+              <Link className="rb-houselink" to={`/app/house/${houseId}`}>
+                <span aria-hidden="true">←</span> {t('builder.house.back')}
+              </Link>
+            ) : (
+              <>
+                <Pill>{t('builder.eyebrow')}</Pill>
+                {/* Premium: the house page shows its own upgrade card. */}
+                <Link className="rb-houselink" to="/app/house/new">
+                  {t('builder.house.cta')}
+                </Link>
+              </>
+            )}
           </div>
           <h1 className="rb-head__title">{t('builder.title')}</h1>
           <span aria-live="polite">
@@ -876,7 +986,26 @@ export function RoomBuilder() {
                     : t('builder.quality.high', { defaultValue: 'Realistik 3D' })}
                 </Pill>
               </button>
+              {coarse && view === 'walk' && (
+                <button
+                  type="button"
+                  className="rb-look"
+                  aria-pressed={lookAround}
+                  onClick={toggleLookAround}
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <rect x="4.5" y="1.5" width="7" height="13" rx="1.6" stroke="currentColor" strokeWidth="1.2" />
+                    <path d="M1.5 6.5c-.7.9-.7 2.1 0 3M14.5 6.5c.7.9.7 2.1 0 3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+                  </svg>
+                  {lookAround ? t('builder.look.stop') : t('builder.look.start')}
+                </button>
+              )}
             </div>
+            {lookNote && (
+              <div className="rb-hud rb-hud--note" role="status">
+                {lookNote}
+              </div>
+            )}
 
             <div className="rb-hud rb-hud--tr">
               <IconButton
@@ -1050,6 +1179,86 @@ export function RoomBuilder() {
       )}
 
       <GenerateSheet />
+    </div>
+  )
+}
+
+/**
+ * `/app/room/:id`. The 3D builder is a Pro feature (`room3d`); without it the
+ * page shows the room in 3D — the person's own plan if they have one, else a
+ * furnished sample — to orbit and look at, with the upgrade card over it.
+ */
+export function RoomBuilder() {
+  const { allowed, ready } = useEntitlement('room3d')
+  if (!ready) return <PageFallback />
+  return allowed ? <RoomEditor /> : <RoomPreview />
+}
+
+/** Where the preview's scene is persisted: never a real room's key. */
+const PREVIEW_KEY = 'framespace.preview'
+
+function RoomPreview() {
+  const { t } = useTranslation()
+  const { id } = useParams<{ id?: string }>()
+  const tier = useBuilder((s) => s.quality)
+  const [isSample, setIsSample] = useState(true)
+
+  useEffect(() => {
+    const own = id ? readScene(id) : null
+    const mine = Boolean(own && sceneItemCount(own) > 0)
+    setIsSample(!mine)
+    const scene = mine ? upgradeScene(own as unknown as Scene) : sampleScene()
+    // Point persistence away from every real room before swapping the scene
+    // in, so the preview can never overwrite a saved plan.
+    useBuilder.persist.setOptions({ name: PREVIEW_KEY })
+    useBuilder.setState({
+      scene,
+      roomId: '__preview',
+      past: [],
+      future: [],
+      selection: null,
+      drag: null,
+      view: 'perspective',
+    })
+  }, [id])
+
+  return (
+    <div className="fs-container rb-page">
+      <style href="fs-builder-shell" precedence="medium">
+        {CSS}
+      </style>
+      <ChromeStyles />
+      <Seo title={t('builder.seoTitle')} description={t('builder.lead')} path={id ? `/app/room/${id}` : '/app/room/new'} noindex />
+      <header className="rb-head">
+        <div className="rb-head__text">
+          <div className="rb-head__tags">
+            <Pill>{t('builder.eyebrow')}</Pill>
+          </div>
+          <h1 className="rb-head__title">{t('builder.preview.title')}</h1>
+          <p className="rb-hint rb-head__lead">{t('builder.preview.body')}</p>
+        </div>
+      </header>
+      <section className="rb-view" aria-label={t('builder.a11y.viewport')}>
+        <div className="rb-view__core">
+          <SceneCanvas
+            className="rb-view__canvas"
+            rootMargin="0px"
+            frameloop="demand"
+            tier={tier}
+            label={t('builder.a11y.viewport')}
+            shadows={tier === 'high' ? 'soft' : false}
+            fallback={<PlanFallback />}
+          >
+            <BuilderScene readOnly />
+          </SceneCanvas>
+          <div className="rb-preview__tag">
+            <Pill tone="quiet">{isSample ? t('builder.preview.tag') : t('builder.preview.tagOwn')}</Pill>
+          </div>
+        </div>
+        <div className="rb-preview__gate">
+          <LockedCard feature="room3d" />
+        </div>
+      </section>
     </div>
   )
 }

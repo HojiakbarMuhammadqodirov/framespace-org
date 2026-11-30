@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
+import { FREE_RENDER_PATH, STORES_PAGE, planCopyValues } from '../plans'
 
 import { ButtonLink } from '@/ui/Button'
 import { BeforeAfter } from '@/ui/BeforeAfter'
@@ -22,7 +22,7 @@ import { TextReveal, MaskRise } from '@/ui/TextReveal'
  * phones.
  */
 export function HeroMobile() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   return (
     <section className="fs-heroM">
@@ -31,8 +31,8 @@ export function HeroMobile() {
         .fs-heroM__inner { display: grid; gap: var(--s4); }
         .fs-heroM__title {
           font-size: clamp(2.3rem, 10.2vw, 3.5rem);
-          font-weight: 400;
-          letter-spacing: -0.02em;
+          font-weight: 500;
+          letter-spacing: var(--tracking-display);
           line-height: 1.04;
           text-wrap: balance;
         }
@@ -71,6 +71,7 @@ export function HeroMobile() {
           pointer-events: none;
         }
         .fs-heroM__ctas { display: grid; gap: var(--s3); margin-top: var(--s1); }
+        .fs-heroM__note { font-size: var(--step--1); color: var(--text-muted); text-align: center; text-wrap: balance; }
         .fs-heroM__build {
           display: inline-flex;
           align-items: center;
@@ -87,7 +88,7 @@ export function HeroMobile() {
       `}</style>
 
       <div className="fs-container fs-heroM__inner">
-        <span className="fs-eyebrow">
+        <span className="fs-eyebrow" style={{ justifySelf: 'start' }}>
           <span className="fs-eyebrow__dot" aria-hidden="true" />
           {t('landing.hero.label')}
         </span>
@@ -100,15 +101,13 @@ export function HeroMobile() {
 
         <MaskRise immediate delay={0.2} duration={0.6}>
           <div className="fs-heroM__ctas">
-            <ButtonLink to="/app/capture" size="lg" arrow block>
-              {t('landing.hero.ctaCamera', { defaultValue: 'Xonani suratga olish' })}
+            <ButtonLink to={STORES_PAGE} size="lg" arrow block>
+              {t('landing.hero.ctaStores')}
             </ButtonLink>
-            <ButtonLink to="/app/capture?mode=upload" size="lg" variant="secondary" block>
-              {t('landing.hero.ctaUpload', { defaultValue: 'Suratlarni yuklash' })}
+            <ButtonLink to={FREE_RENDER_PATH} size="lg" variant="secondary" block>
+              {t('landing.hero.ctaTry')}
             </ButtonLink>
-            <Link to="/app/room/new" className="fs-navlink fs-heroM__build">
-              {t('landing.hero.ctaBuild')} →
-            </Link>
+            <p className="fs-heroM__note">{t('landing.hero.priceNote', planCopyValues(i18n.language))}</p>
           </div>
         </MaskRise>
 

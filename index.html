@@ -46,40 +46,42 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta
       name="description"
-      content="Xonangizni suratga oling, uslub va byudjetni tanlang — va uni 3D da, sotib olishdan oldin ko'ring."
+      content="Mebel doʻkonlari uchun 3D vitrina: xaridor xonasini suratga oladi va unda sizning mebelingizni haqiqiy yorugʻ va soya bilan koʻradi."
     />
-    <meta property="og:title" content="FrameSpace — xonangiz, 3D da" />
+    <meta property="og:title" content="FrameSpace — haqiqiy mebel, haqiqiy xonalarda" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta
       property="og:description"
-      content="Xonangizni suratga oling, uslub va byudjetni tanlang — va uni 3D da, sotib olishdan oldin ko'ring."
+      content="Mebel doʻkonlari uchun 3D vitrina: xaridor xonasini suratga oladi va unda sizning mebelingizni haqiqiy yorugʻ va soya bilan koʻradi."
     />
     <meta property="og:image" content="/hero-poster.webp" />
 
     <!-- The phone hero is a still poster; start fetching it with the HTML. -->
     <link rel="preload" as="image" href="/hero-poster.webp" media="(max-width: 819px)" />
 
-    <!-- Playfair Display (headlines) + Manrope (UI) + JetBrains Mono (figures).
-         All three ship Latin AND Cyrillic subsets — Geist had no Cyrillic, so
-         every Russian string fell back to the system face. Their `latin`
-         subset covers U+02BB / U+02BC, so Uzbek "oʻ"/"gʻ" stays in-family.
-         Loaded without blocking render: the system face paints first. -->
+    <!-- Geist (headlines and UI) + Geist Mono (figures). Upright weights only:
+         the site never sets slanted type. Google's Geist ships Latin, Latin-ext
+         and Cyrillic, and its `latin` subset covers U+02BB / U+02BC, so Uzbek
+         "oʻ"/"gʻ" stays in-family. Loaded without blocking render: the system
+         face paints first. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..700&family=Manrope:wght@300..800&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..700&family=Manrope:wght@300..800&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
       media="print"
       onload="this.media='all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..800;1,400..700&family=Manrope:wght@300..800&family=JetBrains+Mono:wght@400;500&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap"
       />
     </noscript>
 
@@ -90,7 +92,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='5' fill='%23F6F1E9' stroke='%232A1D16' stroke-width='2.5'/%3E%3Crect x='11' y='11' width='10' height='10' rx='1.5' fill='%23C6552F'/%3E%3C/svg%3E"
     />
-    <title>FrameSpace — xonangiz, 3D da</title>
+    <title>FrameSpace — haqiqiy mebel, haqiqiy xonalarda</title>
   </head>
   <body>
     <!-- Static shell: painted with the HTML, replaced by React on mount. -->

@@ -80,10 +80,13 @@ export function runQuery(
     if (query.category !== 'all' && product.category !== query.category) return false
     if (query.style !== 'all' && product.style !== query.style) return false
     if (query.room !== 'all' && !product.rooms.includes(query.room)) return false
-    if (product.priceUzs < query.minUzs || product.priceUzs > query.maxUzs) return false
+    // The slider's ends are open: a store's piece priced outside the curated
+    // range still shows until the visitor actually narrows the price.
+    if (query.minUzs > PRICE_BOUNDS.minUzs && product.priceUzs < query.minUzs) return false
+    if (query.maxUzs < PRICE_BOUNDS.maxUzs && product.priceUzs > query.maxUzs) return false
     if (query.inStockOnly && !product.inStock) return false
     if (needle) {
-      const haystack = `${names[product.id] ?? ''} ${product.brand}`.toLocaleLowerCase()
+      const haystack = `${names[product.id] ?? product.name ?? ''} ${product.brand}`.toLocaleLowerCase()
       if (!haystack.includes(needle)) return false
     }
     return true

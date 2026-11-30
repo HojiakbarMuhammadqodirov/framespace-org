@@ -8,9 +8,10 @@ import { EASE, staggerParent, transition, useMotionSafe } from '@/design/motion'
 import { MaskRise, TextReveal } from '@/ui/TextReveal'
 import { Seo } from '@/lib/seo'
 import { cn } from '@/lib/cn'
-import { AuthFailure, GUEST_FREE_GENERATIONS, useSession } from '@/store/session'
+import { AuthFailure, useSession } from '@/store/session'
 import { DESKTOP, useMediaQuery } from '@/lib/useMediaQuery'
 import { Plinth, PIECE_PALETTES } from '@/pages/public/Plinth'
+import { planCopyValues } from '@/pages/landing/plans'
 
 /**
  * The log-in page, and the editorial split both auth pages are built from.
@@ -276,11 +277,10 @@ export const AUTH_CSS = `
 }
 .fsa-art__panel[data-surface='inverse'] { padding: var(--s8); box-shadow: var(--shadow-raised); }
 .fsa-art__top { display: flex; justify-content: space-between; gap: var(--s4); align-items: center; }
-.fsa-art__brand { font-family: var(--font-display); font-style: italic; font-size: var(--step-1); color: var(--text-strong); }
+.fsa-art__brand { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); color: var(--text-strong); }
 .fsa-art .pl__plate { box-shadow: none; border-radius: var(--radius-2xl); }
 .fsa-quote {
   font-family: var(--font-display);
-  font-style: italic;
   font-weight: 400;
   font-size: clamp(1.5rem, 1rem + 1.2vw, 2.1rem);
   line-height: 1.2;
@@ -533,12 +533,16 @@ export function AuthScene({
   mode: 'login' | 'signup'
   children: ReactNode
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const desktop = useMediaQuery(DESKTOP)
-  const guestUsed = useSession((s) => s.guestGenerationsUsed)
-  const guestLeft = Math.max(0, GUEST_FREE_GENERATIONS - guestUsed)
+  const prices = planCopyValues(i18n.language)
+  const [params] = useSearchParams()
+  const storeMode = params.get('role') === 'business'
+  // Store sign-up has its own heading; everything else keeps the shared copy.
+  const head = (key: 'eyebrow' | 'title' | 'lead') =>
+    storeMode && mode === 'signup' ? t(`business.auth.signupStore.${key}`, prices) : t(`app.auth.${mode}.${key}`)
 
   const raw = t('app.auth.argument.items', { returnObjects: true }) as unknown
   const reasons: Reason[] = Array.isArray(raw) ? (raw as Reason[]) : []
@@ -550,8 +554,8 @@ export function AuthScene({
     <>
       <AuthStyles />
       <Seo
-        title={`${t(`app.auth.${mode}.eyebrow`)} — ${t('brand.name')}`}
-        description={t(`app.auth.${mode}.lead`)}
+        title={`${head('eyebrow')} — ${t('brand.name')}`}
+        description={head('lead')}
         path={mode === 'login' ? '/login' : '/signup'}
       />
 
@@ -561,18 +565,18 @@ export function AuthScene({
             {/* ---- which page this is, and the form ------------------------ */}
             <div className="fsa-main">
               <MaskRise immediate>
-                <Eyebrow>{t(`app.auth.${mode}.eyebrow`)}</Eyebrow>
+                <Eyebrow>{head('eyebrow')}</Eyebrow>
               </MaskRise>
               <TextReveal
                 as="h1"
                 className="fs-display fsa-title"
-                text={t(`app.auth.${mode}.title`)}
+                text={head('title')}
                 delay={0.08}
                 immediate
               />
               <MaskRise immediate delay={0.22}>
                 <p className="fs-lead" style={{ marginTop: 'var(--s5)', maxWidth: '40ch' }}>
-                  {t(`app.auth.${mode}.lead`)}
+                  {head('lead')}
                 </p>
               </MaskRise>
 
@@ -595,20 +599,22 @@ export function AuthScene({
                   </Link>
                 </p>
 
+                {/* The free render needs an account now, so there is no
+                    guest path to offer here — only the other kind of account. */}
                 <div style={{ marginTop: 'var(--s8)' }}>
                   <Bezel tone="sunken">
                     <h2 className="fsa-reason__title" style={{ fontSize: 'var(--step-2)' }}>
-                      {t('app.auth.guest.title')}
+                      {storeMode ? t('business.auth.homeBox.title') : t('business.auth.storeBox.title')}
                     </h2>
                     <p className="fsa-reason__body" style={{ marginTop: 'var(--s3)', maxWidth: '44ch' }}>
-                      {t('app.auth.guest.body')}
-                    </p>
-                    <p className="fs-label" style={{ marginTop: 'var(--s5)' }}>
-                      {guestLeft > 0 ? t('app.auth.guest.left') : t('app.auth.guest.spent')}
+                      {storeMode ? t('business.auth.homeBox.body') : t('business.auth.storeBox.body', prices)}
                     </p>
                     <div style={{ marginTop: 'var(--s5)' }}>
-                      <ArrowCta variant="quiet" onClick={() => navigate('/app')}>
-                        {t('app.auth.guest.cta')}
+                      <ArrowCta
+                        variant="quiet"
+                        onClick={() => navigate(storeMode ? `/${mode}` : `/${mode}?role=business`)}
+                      >
+                        {storeMode ? t('business.auth.homeBox.cta') : t('business.auth.storeBox.cta')}
                       </ArrowCta>
                     </div>
                   </Bezel>
@@ -739,8 +745,9 @@ export function Login() {
     }
     setErrors({})
     try {
-      await logIn(values)
-      navigate(destination, { replace: true })
+      const signedIn = await logIn(values)
+      // A store lands in its dashboard unless something sent it elsewhere.
+      navigate(signedIn.role === 'store' && destination === '/app' ? '/business' : destination, { replace: true })
     } catch (err) {
       const code = err instanceof AuthFailure ? err.code : 'unknown'
       if (code === 'invalidCredentials') {

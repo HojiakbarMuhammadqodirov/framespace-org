@@ -5,6 +5,5 @@ Allow: /
 Disallow: /app/
 Disallow: /business/
 Disallow: /styleguide
-Disallow: /legacy
 
 Sitemap: https://framespace.uz/sitemap.xml

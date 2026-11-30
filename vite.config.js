@@ -69,6 +69,11 @@ export default defineConfig({
         target: `http://localhost:${API_PORT}`,
         changeOrigin: true,
       },
+      // Store uploads (product photos, logos, generated .glb models) — server/business.js.
+      '/uploads': {
+        target: `http://localhost:${API_PORT}`,
+        changeOrigin: true,
+      },
     },
   },
 })

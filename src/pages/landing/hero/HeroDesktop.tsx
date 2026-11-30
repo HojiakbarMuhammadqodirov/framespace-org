@@ -1,5 +1,4 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 
@@ -9,6 +8,7 @@ import { ButtonLink } from '@/ui/Button'
 import { TextReveal, MaskRise } from '@/ui/TextReveal'
 import { plainText } from '@/ui/Accent'
 import { DimensionLine } from '@/ui/DimensionLine'
+import { FREE_RENDER_PATH, STORES_PAGE, planCopyValues } from '../plans'
 
 // The WebGL room never lands in the initial bundle. This component only ever
 // mounts on a pointer-capable screen (see Hero.tsx); the chunk is requested
@@ -44,16 +44,14 @@ export function HeroDesktop({
   styleKey,
   setStyleKey,
   chips,
-  onPhoneHandoff,
   reduced,
 }: {
   styleKey: string
   setStyleKey: (key: string) => void
   chips: StyleChip[]
-  onPhoneHandoff: () => void
   reduced: boolean
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [armed, setArmed] = useState(false)
   const [sceneReady, setSceneReady] = useState(false)
   const onSceneReady = useCallback(() => setSceneReady(true), [])
@@ -102,35 +100,22 @@ export function HeroDesktop({
         .fs-heroD__copy { display: grid; gap: var(--s6); align-content: center; }
         .fs-heroD__title {
           font-size: min(clamp(2.6rem, 1.3rem + 3.2vw, 4.9rem), 10vh);
-          font-weight: 400;
-          letter-spacing: -0.02em;
-          line-height: 1.04;
+          font-weight: 500;
+          letter-spacing: var(--tracking-display);
+          line-height: 1.02;
           text-wrap: balance;
-          max-width: 12ch;
+          max-width: 13ch;
         }
-        :lang(ru) .fs-heroD__title { max-width: 14ch; line-height: 1.08; font-size: min(clamp(2.4rem, 1.2rem + 2.9vw, 4.5rem), 9.4vh); }
-        .fs-heroD__lead { max-width: 36ch; font-size: clamp(1.0625rem, 0.95rem + 0.3vw, 1.25rem); line-height: 1.6; color: var(--text); text-wrap: pretty; }
+        :lang(ru) .fs-heroD__title { max-width: 15ch; line-height: 1.08; font-size: min(clamp(2.4rem, 1.2rem + 2.9vw, 4.5rem), 9.4vh); }
+        .fs-heroD__lead { max-width: 36ch; font-size: clamp(1.0625rem, 0.95rem + 0.3vw, 1.25rem); line-height: 1.6; color: var(--text-muted); text-wrap: pretty; }
         .fs-heroD__ctas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-        .fs-heroD__alt {
-          display: flex;
-          flex-wrap: wrap;
-          gap: var(--s2) var(--s6);
+        .fs-heroD__note {
           padding-top: var(--s5);
           border-top: 1px solid var(--hairline);
-        }
-        .fs-heroD__link {
-          display: inline-flex;
-          align-items: center;
-          gap: var(--s2);
-          min-height: var(--tap);
-          padding: 0;
-          background: none;
-          border: 0;
-          cursor: pointer;
           font-size: var(--step--1);
-          color: var(--text);
+          color: var(--text-muted);
+          max-width: 46ch;
         }
-        .fs-heroD__link svg { color: var(--accent); }
 
         /* ---------------------------------------------------------- stage */
         .fs-heroD__stage {
@@ -307,54 +292,17 @@ export function HeroDesktop({
 
           <MaskRise immediate delay={0.3} duration={0.6}>
             <div className="fs-heroD__ctas">
-              <ButtonLink to="/app/capture?mode=upload" size="lg" arrow>
-                {t('landing.hero.ctaUpload')}
+              <ButtonLink to={STORES_PAGE} size="lg" arrow>
+                {t('landing.hero.ctaStores')}
               </ButtonLink>
-              <ButtonLink to="/app/room/new" size="lg" variant="secondary">
-                {t('landing.hero.ctaBuild')}
+              <ButtonLink to={FREE_RENDER_PATH} size="lg" variant="secondary">
+                {t('landing.hero.ctaTry')}
               </ButtonLink>
             </div>
           </MaskRise>
 
           <MaskRise immediate delay={0.4} duration={0.6}>
-            <div className="fs-heroD__alt">
-              <button
-                type="button"
-                className="fs-heroD__link fs-navlink"
-                onClick={onPhoneHandoff}
-                aria-haspopup="dialog"
-              >
-                <svg width="14" height="20" viewBox="0 0 12 20" fill="none" aria-hidden="true">
-                  <rect
-                    x="0.75"
-                    y="0.75"
-                    width="10.5"
-                    height="18.5"
-                    rx="2.5"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                  />
-                  <path
-                    d="M4.5 3.2h3"
-                    stroke="currentColor"
-                    strokeWidth="1.3"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                {t('landing.hero.ctaPhone')}
-              </button>
-              <Link to="/catalog" className="fs-heroD__link fs-navlink">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M12 3 3 7.5l9 4.5 9-4.5L12 3Z M3 7.5V16.5L12 21l9-4.5V7.5 M12 12v9"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                {t('landing.catalog.cta')}
-              </Link>
-            </div>
+            <p className="fs-heroD__note">{t('landing.hero.priceNote', planCopyValues(i18n.language))}</p>
           </MaskRise>
         </div>
 
@@ -363,7 +311,7 @@ export function HeroDesktop({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 1, ease: EASE_FLUID, delay: 0.1 }}
         >
-          <div className="fs-heroD__stage">
+          <div className="fs-heroD__stage" role="group" aria-label={t('landing.hero.stageLabel')}>
             <div className="fs-heroD__plate" data-ready={sceneReady} data-cursor={t('common.drag')}>
               <div className="fs-heroD__poster" aria-hidden="true">
                 <img src="/hero-poster.webp" alt="" decoding="async" fetchPriority="high" />

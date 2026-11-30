@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 /**
- * Wraps the first whole-word occurrence of `word` in an italic serif <em>, so
- * a translated headline can carry the house italic without splitting the
+ * Wraps the first whole-word occurrence of `word` in an accent-coloured <em>,
+ * so a translated headline can carry the house accent without splitting the
  * sentence into fragments translators would have to reassemble. Falls back to
  * the plain text when the word is not in this language's sentence.
  */
@@ -23,7 +23,7 @@ export function emphasize(text: string, word?: string): ReactNode {
 
 /** Editorial atoms shared by the public pages. */
 export const EDITORIAL_CSS = `
-.ed-em { font-style: italic; font-weight: 400; color: var(--accent-ink); letter-spacing: -0.01em; }
+.ed-em { font-weight: inherit; color: var(--accent-ink); }
 .ed-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .ed-index {
   font-family: var(--font-mono);

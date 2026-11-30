@@ -5,8 +5,9 @@ import { FIXTURE_SIZE, footprint, polygonArea, polygonPerimeter } from '../geome
 import { metres, squareMetres } from '../format'
 import { CEILING_PAINTS, FLOORS, WALL_PAINTS } from '../catalog'
 import { useBuilder } from '../store'
-import type { FixtureKind, LightingPreset, RoomShape } from '../types'
+import type { FixtureKind, RoomShape } from '../types'
 import { MOD_KEY, Panel, Pill, Readout, Segmented, Stepper } from './chrome'
+import { EnvironmentPanel } from './EnvironmentPanel'
 
 /**
  * The left rail: room dimensions, openings, light, and the keyboard card.
@@ -367,27 +368,10 @@ export function FixturePanel() {
 
 /* ------------------------------------------------------------------ light */
 
-const PRESETS: LightingPreset[] = ['morning', 'afternoon', 'evening', 'lamps']
 
+/** Light is now the full environment panel (time, orientation, weather, mood, lamps). */
 export function LightPanel() {
-  const { t } = useTranslation()
-  const lighting = useBuilder((s) => s.scene.lighting)
-  const setLighting = useBuilder((s) => s.setLighting)
-
-  return (
-    <Panel eyebrow={t('builder.light.title')} title={t('builder.light.title')}>
-      <Segmented
-        block
-        label={t('builder.light.title')}
-        value={lighting}
-        onChange={setLighting}
-        options={PRESETS.map((preset) => ({
-          value: preset,
-          label: t(`builder.light.${preset}`),
-        }))}
-      />
-    </Panel>
-  )
+  return <EnvironmentPanel />
 }
 
 /* ------------------------------------------------------------------- keys */

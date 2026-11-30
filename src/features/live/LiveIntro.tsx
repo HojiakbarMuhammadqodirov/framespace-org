@@ -136,7 +136,7 @@ const CSS = `
   .fsl-intro__tag { grid-column: 2; }
   .fsl-intro__cta > * { width: 100%; }
 }
-.fsl-intro__title em { font-style: italic; color: var(--accent-ink); }
+.fsl-intro__title em { color: var(--accent-ink); }
 @media (min-width: 768px) {
   .fsl-intro__title { font-size: var(--step-5); }
 }
