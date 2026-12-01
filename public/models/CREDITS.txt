@@ -2,8 +2,6 @@
 
 sofa-velvet.glb    "GlamVelvetSofa" (c) 2021 Wayfair, LLC. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 accent-chair.glb   "SheenChair" (c) 2020 Wayfair, LLC. CC0 1.0
-plant-pot.glb      "DiffuseTransmissionPlant" (c) 2024 Darmstadt Graphics Group GmbH. CC BY 4.0. Original asset by Rico Cilliers (CC0 1.0).
-sofa-classic.glb   "SheenWoodLeatherSofa" (c) 2024 Darmstadt Graphics Group GmbH. CC BY 4.0. Original asset by Fran Calvente (CC0 1.0).
 
 Source: Khronos Group glTF Sample Assets, https://github.com/KhronosGroup/glTF-Sample-Assets
 Changes: lights, animation and material variants removed; meshes simplified; textures resized and converted to WebP; meshopt compression.
@@ -48,6 +46,53 @@ vintage_day_bed.glb                "Vintage Day Bed" by Aron Łyczek. CC0 1.0. h
 wooden_display_shelves_01.glb      "Wooden Display Shelves 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/wooden_display_shelves_01
 wooden_table_02.glb                "Wooden Table 02" by Serhii Khromov. CC0 1.0. https://polyhaven.com/a/wooden_table_02
 
+ClassicConsole_01.glb              "Classic Console 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/ClassicConsole_01
+GothicCabinet_01.glb               "Gothic Cabinet 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/GothicCabinet_01
+GothicCommode_01.glb               "Gothic Commode 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/GothicCommode_01
+WoodenTable_01.glb                 "Wooden Table 01" by Ethan Place. CC0 1.0. https://polyhaven.com/a/WoodenTable_01
+WoodenTable_03.glb                 "Wooden Table 03" by Gabriel Radić. CC0 1.0. https://polyhaven.com/a/WoodenTable_03
+GreenChair_01.glb                  "Green Chair 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/GreenChair_01
+round_wooden_table_01.glb          "Round Wooden Table 01" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/round_wooden_table_01
+small_wooden_table_01.glb          "Small Wooden Table 01" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/small_wooden_table_01
+painted_wooden_cabinet_02.glb      "Painted Wooden Cabinet 02" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/painted_wooden_cabinet_02
+painted_wooden_sofa.glb            "Painted Wooden Sofa" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/painted_wooden_sofa
+painted_wooden_table.glb           "Painted Wooden Table" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/painted_wooden_table
+painted_wooden_bench.glb           "Painted Wooden Bench" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/painted_wooden_bench
+painted_wooden_chair_02.glb        "Painted Wooden Chair 02" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/painted_wooden_chair_02
+vintage_cabinet_01.glb             "Vintage Cabinet 01" by Rico Cilliers. CC0 1.0. https://polyhaven.com/a/vintage_cabinet_01
+vintage_wooden_drawer_01.glb       "Vintage Wooden Drawer 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/vintage_wooden_drawer_01
+chinese_armchair.glb               "Chinese Armchair" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_armchair
+chinese_sofa.glb                   "Chinese Sofa" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_sofa
+chinese_cabinet.glb                "Chinese Cabinet" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_cabinet
+chinese_commode.glb                "Chinese Commode" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_commode
+chinese_console_table.glb          "Chinese Console Table" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_console_table
+chinese_tea_table.glb              "Chinese Tea Table" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_tea_table
+chinese_stool.glb                  "Chinese Stool" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_stool
+chinese_screen_panels.glb          "Chinese Screen Panels" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_screen_panels
+metal_office_desk.glb              "Metal Office Desk" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/metal_office_desk
+steel_frame_shelves_01.glb         "Steel Frame Shelves 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/steel_frame_shelves_01
+steel_frame_shelves_02.glb         "Steel Frame Shelves 02" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/steel_frame_shelves_02
+metal_stool_01.glb                 "Metal Stool 01" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/metal_stool_01
+metal_stool_02.glb                 "Metal Stool 02" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/metal_stool_02
+Chandelier_01.glb                  "Chandelier 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/Chandelier_01
+Chandelier_02.glb                  "Chandelier 02" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/Chandelier_02
+Chandelier_03.glb                  "Chandelier 03" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/Chandelier_03
+chinese_chandelier.glb             "Chinese Chandelier" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/chinese_chandelier
+lantern_chandelier_01.glb          "Lantern Chandelier 01" by Kirill Sannikov. CC0 1.0. https://polyhaven.com/a/lantern_chandelier_01
+ceiling_fan.glb                    "Ceiling Fan" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/ceiling_fan
+industrial_wall_sconce.glb         "Industrial Wall Sconce" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/industrial_wall_sconce
+industrial_wall_lamp.glb           "Industrial Wall Lamp" by Kuutti Siitonen. CC0 1.0. https://polyhaven.com/a/industrial_wall_lamp
+industrial_caged_sconce.glb        "Industrial Caged Sconce" by Ulan Cabanilla. CC0 1.0. https://polyhaven.com/a/industrial_caged_sconce
+fancy_picture_frame_01.glb         "Fancy Picture Frame 01" by Rob Tuytel, Rico Cilliers. CC0 1.0. https://polyhaven.com/a/fancy_picture_frame_01
+fancy_picture_frame_02.glb         "Fancy Picture Frame 02" by Rob Tuytel, Rico Cilliers. CC0 1.0. https://polyhaven.com/a/fancy_picture_frame_02
+hanging_picture_frame_02.glb       "Hanging Picture Frame 02" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/hanging_picture_frame_02
+hanging_picture_frame_03.glb       "Hanging Picture Frame 03" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/hanging_picture_frame_03
+wall_clock.glb                     "Wall Clock" by PierreB3D. CC0 1.0. https://polyhaven.com/a/wall_clock
+antique_ceramic_vase_01.glb        "Antique Ceramic Vase 01" by James Ray Cock. CC0 1.0. https://polyhaven.com/a/antique_ceramic_vase_01
+brass_vase_01.glb                  "Brass Vase 01" by Rico Cilliers. CC0 1.0. https://polyhaven.com/a/brass_vase_01
+brass_vase_02.glb                  "Brass Vase 02" by Rico Cilliers. CC0 1.0. https://polyhaven.com/a/brass_vase_02
+vintage_grandfather_clock_01.glb   "Vintage Grandfather Clock 01" by Yann Kervran, James Ray Cock. CC0 1.0. https://polyhaven.com/a/vintage_grandfather_clock_01
+
 Product shots in /products/<id>.webp are Poly Haven's own CC0 renders of the same assets, trimmed and padded onto white.
 
 ------------------------------------------------------------------------
@@ -58,3 +103,58 @@ lythwood_room.hdr           "Lythwood Room" by Greg Zaal. https://polyhaven.com/
 kiara_interior.hdr          "Kiara Interior" by Greg Zaal. https://polyhaven.com/a/kiara_interior
 fireplace.hdr               "Fireplace" by Greg Zaal. https://polyhaven.com/a/fireplace
 studio_small_08.hdr         "Studio Small 08" by Sergej Majboroda. https://polyhaven.com/a/studio_small_08
+
+------------------------------------------------------------------------
+Sketchfab models via Objaverse 1.0 (CC BY 4.0 — attribution required)
+License: https://creativecommons.org/licenses/by/4.0/
+Changes: wall planes, rugs, cables and hoses removed; units set to metres and
+front turned to +Z; meshes simplified; textures resized to WebP <=1024 px;
+meshopt compression. Product shots in /products/<file>.webp are our own renders.
+
+ob_toilet_classic.glb              "Townsend Toilet" by Livspace (Raju_S). CC BY 4.0. https://sketchfab.com/3d-models/0c300a25520d4aed838cbfc720ddba98
+ob_toilet_close_coupled.glb        "Toilet" by 1239899282. CC BY 4.0. https://sketchfab.com/3d-models/883a2fb67b5045598a94cd172c790237
+ob_basin_pedestal.glb              "Sink" by JuanG3D (juang3d). CC BY 4.0. https://sketchfab.com/3d-models/901084912a1b41758dc8b892b25ac46d
+ob_vanity_oak.glb                  "Wash Basin Stand" by Ren Viro Store (renviros). CC BY 4.0. https://sketchfab.com/3d-models/b02727808f1f46468e071edfd291060e
+ob_vanity_marble.glb               "Marble Bathroom Sink (FREE)" by Brandon Westlake (dr.badass2142). CC BY 4.0. https://sketchfab.com/3d-models/0c183eb640234ab38bd64980458d65e3
+ob_vanity_shaker.glb               "Legion Single Sink Bathroom Vanity & Sink" by allenbranch. CC BY 4.0. https://sketchfab.com/3d-models/750dfa5fab444c28baf30e063d2b56d3
+ob_bathtub_clawfoot.glb            "Classic Bathtub" by RenderArteStudio (renderartestudio). CC BY 4.0. https://sketchfab.com/3d-models/7427e2c0c32c44b89deb058f6583742a
+ob_bathtub_freestanding.glb        "Angelo Freestanding Bath" by tissinouk. CC BY 4.0. https://sketchfab.com/3d-models/dcd691724f6b4d29a6d16def24d14e6e
+ob_bathtub_builtin.glb             "Bathtub" by rustic.orcullo13. CC BY 4.0. https://sketchfab.com/3d-models/0e2b3c0b1d184fc88511575bcf9fce3d
+ob_shower_cabin.glb                "Shower Cabin" by Heliona. CC BY 4.0. https://sketchfab.com/3d-models/e2c6a8dd490e4e4398378e1f6c9121a8
+ob_shower_enclosure.glb            "Shower" by Ali107_YT (Ali_Army107). CC BY 4.0. https://sketchfab.com/3d-models/3c1e3162f05147bea97b5515ce2d4031
+ob_shower_tray.glb                 "FREE Shower Tray, 90cm x 90cm" by marcin_malcherek. CC BY 4.0. https://sketchfab.com/3d-models/a055f0ffe03d4a1e822e6f52fe79c49d
+ob_washer.glb                      "Washing Machine (new)" by nikita.bulgakov (bulgakov). CC BY 4.0. https://sketchfab.com/3d-models/82c91049303f4664a56cc0eaffa8d662
+ob_washer_compact.glb              "Washing machine" by 3DDomino. CC BY 4.0. https://sketchfab.com/3d-models/da4e03f781b24e20ae5ae7991bf2576b
+ob_fridge_french_door.glb          "French Door Refrigerator - Stainless" by Smokahontas. CC BY 4.0. https://sketchfab.com/3d-models/ebe62ed6dd9b446a9c9b7d7d6a8086e7
+ob_cooker_gas.glb                  "Gas Oven Simple" by Francesco Coldesina (topfrank2013). CC BY 4.0. https://sketchfab.com/3d-models/53e04549f9544a8c9b59f40da56ce535
+ob_wardrobe_dark.glb               "Wardrobe" by rizky alamsyah (rizki29). CC BY 4.0. https://sketchfab.com/3d-models/e48bb01993c7464ea09a02465c87d25d
+ob_bed_double_linen.glb            "Bed Agape" by Render - City (greshnovk). CC BY 4.0. https://sketchfab.com/3d-models/96ed3f6ba55848809dfa8cd505edddae
+ob_sofa_3seat_grey.glb             "Sofa" by Urpo. CC BY 4.0. https://sketchfab.com/3d-models/80edec2de8c04a4fb335a48b550a2336
+ob_sofa_midcentury.glb             "Mid Century Modern Sofa" by Tom Seddon (bloodmeat08). CC BY 4.0. https://sketchfab.com/3d-models/1f9f52ae17d642b582d0c5ccf9dd64b3
+ob_tv_stand_white_oak.glb          "Simple TV Shelf (210cm)" by AleixoAlonso. CC BY 4.0. https://sketchfab.com/3d-models/290cbf357b3045e591ce58e64e66b41c
+ob_floor_lamp_tripod_spot.glb      "Mario Floor Lamp" by Andriano Milanovic (andriano82). CC BY 4.0. https://sketchfab.com/3d-models/15b2782b523b486ea169d6e16e72123f
+ob_floor_lamp_tripod_wood.glb      "Wooden floor lamp. (FREE)" by DuduPav. CC BY 4.0. https://sketchfab.com/3d-models/4adc793119754406aa3bcd790782cd4c
+ob_floor_lamp_drum.glb             "Drum shade floor lamp" by alpaca.. CC BY 4.0. https://sketchfab.com/3d-models/1aa6739d774348efa691340e3a12b870
+ob_pendant_dome.glb                "Modern ceiling lamp" by SusanKing (krolzuzannapl). CC BY 4.0. https://sketchfab.com/3d-models/1b528c6ab04e42f990105db142cd71bd
+ob_pendant_rings.glb               "Chandelier Black" by Pivoga. CC BY 4.0. https://sketchfab.com/3d-models/c66c187d0ed44d759d2b6564fbc83a9c
+ob_pendant_triple.glb              "Triple ceiling hanging lamp" by gorzi (gorzi90). CC BY 4.0. https://sketchfab.com/3d-models/7d73fd18c28a431ea896558411bce07d
+ob_ceiling_flush.glb               "Ceiling Light" by Heliona. CC BY 4.0. https://sketchfab.com/3d-models/3e65cebe43b144ca802101d482b9c193
+ob_ceiling_globes.glb              "Athen 6x28W ceiling lamp" by lajos.makra. CC BY 4.0. https://sketchfab.com/3d-models/08031a2f99414954903a19a5dd73cdfc
+ob_wardrobe_oak_white.glb          "Wardrobe" by Livia Chandra (VeritasCH). CC BY 4.0. https://sketchfab.com/3d-models/0ffc613382464390892f278e75074c9c
+ob_bed_double_striped.glb          "Bed" by khanhnguyen1189. CC BY 4.0. https://sketchfab.com/3d-models/403c4a48e5ea4a9fbbb9a096d90973af
+ob_bed_single.glb                  "Bed" by andree (maestronoov). CC BY 4.0. https://sketchfab.com/3d-models/ea1152935b9049e4a0fcc949ebd31fa1
+ob_sofa_2seat_charcoal.glb         "Sofa" by katjagricishina. CC BY 4.0. https://sketchfab.com/3d-models/03550a3529c24611a12aa158747374e0
+ob_desk_walnut.glb                 "Desk (veneer)" by Casper (cie). CC BY 4.0. https://sketchfab.com/3d-models/c66184828633438b94aabbbf9249e9ad
+ob_tv_stand_oak_legs.glb           "TV Cabinets Andersen" by 3D Share (3dsharesg). CC BY 4.0. https://sketchfab.com/3d-models/a225d196dd7c4b50a140ecfc22bcb284
+ob_sideboard_walnut.glb            "TV Unit - JACKDAW" by JLRIN. CC BY 4.0. https://sketchfab.com/3d-models/d04b56eb275346478a60f60316c2c435
+ob_radiator_panel.glb              "Radiator" by Jiří Kuba (kuba.jirka). CC BY 4.0. https://sketchfab.com/3d-models/5860d67cf13c41c9903a7f7de86c7187
+ob_radiator_aluminium.glb          "Heating Radiator with valves" by blendffnike. CC BY 4.0. https://sketchfab.com/3d-models/d8dc646f01c849a2a5096a94ff0304d0
+ob_radiator_column.glb             "Old Radiator" by thethieme. CC BY 4.0. https://sketchfab.com/3d-models/8a1a2e0263aa401591c1e87d824a79ef
+ob_radiator_cast_iron.glb          "PLAIN 3K cast-iron radiator" by termagroup. CC BY 4.0. https://sketchfab.com/3d-models/f100fab40964464a99103ffe53e6b8f5
+ob_radiator_cast_iron_vintage.glb  "Radiator" by KurtSteiner. CC BY 4.0. https://sketchfab.com/3d-models/1888639ee3fb473199c081b0a00ce71f
+ob_radiator_designer.glb           "NEMO radiator" by termagroup. CC BY 4.0. https://sketchfab.com/3d-models/a1eac064b74d4385bb34acf88ef83991
+ob_towel_rail_chrome.glb           "DEXTER radiator" by termagroup. CC BY 4.0. https://sketchfab.com/3d-models/911f9040a23d42ac97f9c9f107efbaf3
+ob_towel_rail_bronze.glb           "BONE radiator" by termagroup. CC BY 4.0. https://sketchfab.com/3d-models/731294834ad74c67b41e95097fbdeb81
+ob_sconce_industrial.glb           "Wall Lamp Blender" by Voll-Grinn. CC BY 4.0. https://sketchfab.com/3d-models/f705fbc544b440b8bb1103d8fcba5b4e
+ob_sconce_classic_double.glb       "Wall Light" by Lucas Garnier (nocyde). CC BY 4.0. https://sketchfab.com/3d-models/c723fa0a1ac3478790192acdb39161b0
+ob_sconce_globe.glb                "Unseen: Wall Lamp" by JmCVoyager. CC BY 4.0. https://sketchfab.com/3d-models/dda408533ef54915b69d90f230b5e929

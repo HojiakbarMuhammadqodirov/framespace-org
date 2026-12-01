@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { FIXTURE_SIZE, buildWalls, footprint, wallPoint } from '../geometry'
+import { fixtureDims } from '../fixtures'
+import { buildWalls, footprint, wallPoint } from '../geometry'
 import { metres } from '../format'
 import { useBuilder } from '../store'
 
@@ -44,7 +45,7 @@ export function PlanFallback() {
         {scene.fixtures.map((fixture) => {
           const wall = walls.find((candidate) => candidate.id === fixture.wall)
           if (!wall) return null
-          const size = FIXTURE_SIZE[fixture.kind]
+          const size = fixtureDims(fixture, scene.room.height, wall.length)
           const a = wallPoint(wall, Math.max(0, fixture.t - size.w / 2))
           const b = wallPoint(wall, Math.min(wall.length, fixture.t + size.w / 2))
           return (
@@ -54,7 +55,7 @@ export function PlanFallback() {
               y1={a.z + pad}
               x2={b.x + pad}
               y2={b.z + pad}
-              stroke={fixture.kind === 'door' ? 'var(--accent)' : 'var(--clay-500)'}
+              stroke={fixture.kind === 'door' || fixture.kind === 'opening' ? 'var(--accent)' : 'var(--clay-500)'}
               strokeWidth={0.1}
             />
           )

@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url'
 import { badRequest } from './lib/http.js'
 
 export const SCENE_CATEGORIES = ['seating', 'table', 'storage', 'bed', 'lighting', 'rug', 'textiles', 'plants', 'other']
-const OPENING_KINDS = ['window', 'door', 'radiator', 'socket']
+const OPENING_KINDS = ['window', 'door', 'opening', 'radiator', 'towelRail', 'airCon', 'socket', 'switch', 'thermostat', 'sconce', 'mirror', 'art', 'tv']
 const LIGHTING = ['morning', 'afternoon', 'evening', 'lamps']
-const SHAPES = ['rect', 'l', 'studio']
+const SHAPES = ['rect', 'l', 'studio', 'custom']
 const ID_RE = /^[A-Za-z0-9_.:-]{1,64}$/
 
 /**
@@ -111,8 +111,8 @@ export function validateScene(body) {
       perimeterM: r.perimeterM === undefined ? null : num(r.perimeterM, 'room.perimeterM', 1, 400),
       footprint: [],
     }
-    if (!Array.isArray(r.footprint) || r.footprint.length < 3 || r.footprint.length > 32) {
-      fail('room.footprint', 'must be an array of 3–32 [x, z] points')
+    if (!Array.isArray(r.footprint) || r.footprint.length < 3 || r.footprint.length > 64) {
+      fail('room.footprint', 'must be an array of 3–64 [x, z] points')
     } else {
       room.footprint = r.footprint.map((p, i) => {
         if (!Array.isArray(p) || p.length !== 2) {
@@ -127,7 +127,7 @@ export function validateScene(body) {
 
   const walls = []
   if (body.walls !== undefined) {
-    if (!Array.isArray(body.walls) || body.walls.length > 24) fail('walls', 'must be an array of at most 24 walls')
+    if (!Array.isArray(body.walls) || body.walls.length > 72) fail('walls', 'must be an array of at most 72 walls')
     else
       body.walls.forEach((w, i) => {
         const k = `walls[${i}]`
@@ -142,8 +142,10 @@ export function validateScene(body) {
             // A fixture kind this server cannot draw yet is skipped, not refused.
             if (!OPENING_KINDS.includes(o.kind)) return
             openings.push({
-              ...extras(o, ['kind', 'offsetM', 'widthM', 'heightM', 'sillM']),
+              ...extras(o, ['kind', 'variant', 'finish', 'offsetM', 'widthM', 'heightM', 'sillM']),
               kind: o.kind,
+              variant: typeof o.variant === 'string' && ID_RE.test(o.variant) ? o.variant : null,
+              finish: typeof o.finish === 'string' && ID_RE.test(o.finish) ? o.finish : null,
               offsetM: num(o.offsetM, `${ok}.offsetM`, 0, 40),
               widthM: num(o.widthM, `${ok}.widthM`, 0.01, 10),
               heightM: num(o.heightM, `${ok}.heightM`, 0.01, 8),
@@ -152,7 +154,10 @@ export function validateScene(body) {
           })
         }
         walls.push({
-          ...extras(w, ['id', 'lengthM', 'azimuthDeg', 'interior', 'openings']),
+          ...extras(w, ['id', 'lengthM', 'azimuthDeg', 'interior', 'openings', 'thicknessM', 'finish', 'color']),
+          thicknessM: w.thicknessM === undefined ? null : num(w.thicknessM, `${k}.thicknessM`, 0.02, 2),
+          finish: typeof w.finish === 'string' && ID_RE.test(w.finish) ? w.finish : null,
+          color: typeof w.color === 'string' && /^#[0-9a-f]{6}$/i.test(w.color) ? w.color : null,
           id: typeof w.id === 'string' && ID_RE.test(w.id) ? w.id : (fail(`${k}.id`, 'must be a short id'), `w${i}`),
           lengthM: num(w.lengthM, `${k}.lengthM`, 0.05, 60),
           azimuthDeg: num(w.azimuthDeg ?? 0, `${k}.azimuthDeg`, 0, 360),
@@ -232,11 +237,12 @@ function readSurfaces(raw, walls) {
   const hex = (v) => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : null)
   const wallIds = new Set(walls.map((w) => w.id))
   const accentWalls = (Array.isArray(raw.accentWalls) ? raw.accentWalls : [])
-    .slice(0, 12)
+    .slice(0, 48)
     .map((a) => ({ wall: typeof a?.wall === 'string' ? a.wall : '', color: hex(a?.color) }))
     .filter((a) => a.color && wallIds.has(a.wall))
   const surfaces = {
     wallColor: hex(raw.wallColor),
+    wallFinish: typeof raw.wallFinish === 'string' && /^[A-Za-z]{1,32}$/.test(raw.wallFinish) ? raw.wallFinish : null,
     accentWalls,
     floor: typeof raw.floor === 'string' && FLOOR_TEXT[raw.floor] ? raw.floor : null,
     ceilingColor: hex(raw.ceilingColor),
@@ -249,7 +255,15 @@ export function surfacesText(scene, onlyWall) {
   const s = scene.surfaces
   if (!s) return ''
   const parts = []
-  if (s.wallColor) parts.push(`walls painted ${s.wallColor}`)
+  const finishWord = (f) => FINISH_TEXT[f] || null
+  if (s.wallFinish && finishWord(s.wallFinish)) parts.push(`walls finished in ${finishWord(s.wallFinish)}${s.wallColor ? ` (${s.wallColor})` : ''}`)
+  else if (s.wallColor) parts.push(`walls painted ${s.wallColor}`)
+  for (const w of scene.walls || []) {
+    if (onlyWall && w.id !== onlyWall) continue
+    if (w.finish && w.finish !== (s.wallFinish || 'paint') && finishWord(w.finish)) {
+      parts.push(`the ${w.id} wall is finished in ${finishWord(w.finish)}`)
+    }
+  }
   for (const a of s.accentWalls) {
     if (onlyWall && a.wall !== onlyWall) continue
     parts.push(`the ${a.wall} wall is an accent wall painted ${a.color}`)
@@ -257,6 +271,28 @@ export function surfacesText(scene, onlyWall) {
   if (s.floor) parts.push(FLOOR_TEXT[s.floor])
   if (s.ceilingColor) parts.push(`ceiling painted ${s.ceilingColor}`)
   return parts.length ? `Finishes chosen by the user (keep exactly): ${parts.join('; ')}.` : ''
+}
+
+const FINISH_TEXT = {
+  limewash: 'mottled limewash paint',
+  venetian: 'polished Venetian plaster',
+  stripes: 'striped wallpaper',
+  pinstripe: 'pinstripe wallpaper',
+  damask: 'tone-on-tone damask wallpaper',
+  botanical: 'botanical leaf-print wallpaper',
+  geometric: 'mid-century geometric wallpaper',
+  grasscloth: 'natural grasscloth wallpaper',
+  brick: 'exposed red brick',
+  whiteBrick: 'white painted brick',
+  concrete: 'board-formed concrete',
+  woodSlats: 'vertical oak acoustic slats',
+  woodPanel: 'full-height wood panelling',
+  wainscot: 'painted wainscot panelling to dado height',
+  subwayTile: 'white glazed metro tiles',
+  squareTile: 'square glazed tiles',
+  zellige: 'handmade zellige tiles',
+  marble: 'large-format marble slabs',
+  mosaic: 'small mosaic tiles',
 }
 
 function polygonArea(pts) {
@@ -310,13 +346,14 @@ export function describeScene(scene) {
   const { room } = scene
   const lines = []
   lines.push(
-    `Room: ${room.shape === 'l' ? 'L-shaped' : room.shape === 'studio' ? 'studio' : 'rectangular'}, ${room.widthM} m east–west × ${room.depthM} m north–south, ceiling ${room.heightM} m, floor area ${room.floorAreaM2} m².`
+    `Room: ${shapeWord(room, scene)}, ${room.widthM} m east–west × ${room.depthM} m north–south overall, ceiling ${room.heightM} m, floor area ${room.floorAreaM2} m².${room.shape === 'custom' ? ` Floor outline (metres, x east, z south): ${room.footprint.map(([x, z]) => `(${x}, ${z})`).join(' ')}.` : ''}`
   )
   for (const w of scene.walls) {
     if (!w.openings.length) continue
     const ops = w.openings
-      .filter((o) => o.kind !== 'socket')
-      .map((o) => `${o.kind} ${o.widthM}×${o.heightM} m at ${o.offsetM} m along the wall`)
+      // Sockets and switches are too small to matter in a render.
+      .filter((o) => o.kind !== 'socket' && o.kind !== 'switch' && o.kind !== 'thermostat')
+      .map((o) => `${openingWord(o)} ${o.widthM}×${o.heightM} m at ${o.offsetM} m along the wall${o.sillM > 0.05 ? `, ${o.sillM} m off the floor` : ''}`)
     if (ops.length) lines.push(`Wall "${w.id}" (faces ${facing(trueAzimuth(scene, w.azimuthDeg))}, ${w.lengthM} m${w.interior ? ', interior partition' : ''}): ${ops.join('; ')}.`)
   }
   if (scene.items.length) {
@@ -355,8 +392,11 @@ export function viewPrompt(scene, view, design) {
       return (it.x - cx) * dx + (it.z - cz) * dz > 0.3
     })
     .map((it) => `${it.productName ? `the "${it.productName}" (see its reference photo)` : `${it.material} ${pretty(it.catalogId)}`} on the ${whereIs(it, room)}`)
-  const wall = scene.walls.find((w) => w.id === view.wall)
-  const openings = wall?.openings.filter((o) => o.kind === 'window' || o.kind === 'door').map((o) => o.kind) || []
+  const wall = viewWall(scene, view)
+  const openings =
+    wall?.openings
+      .filter((o) => !['socket', 'switch', 'thermostat'].includes(o.kind))
+      .map((o) => openingWord(o)) || []
   return [
     `Photorealistic interior photograph of a ${design?.styleName || scene.style} room, eye-level camera standing against the opposite wall looking at the ${view.wall} wall of the plan (compass ${facing(trueAzimuth(scene, wallAzimuthOf(scene, view)))}), 24mm lens.`,
     `The room is ${room.widthM} m wide, ${room.depthM} m deep, ${room.heightM} m high.`,
@@ -416,10 +456,58 @@ function sunAt(hour) {
 const POINT_WORD = { N: 'north', NE: 'north-east', E: 'east', SE: 'south-east', S: 'south', SW: 'south-west', W: 'west', NW: 'north-west' }
 
 function wallAzimuthOf(scene, view) {
-  const wall = scene.walls.find((w) => w.id === view.wall)
+  const wall = viewWall(scene, view)
   if (wall) return wall.azimuthDeg
   const [dx, dz] = view.dir
   return ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360
+}
+
+/**
+ * The wall a view looks at: the one named in the view (preset rooms), else —
+ * for a room whose walls were redrawn — the longest outside wall facing that
+ * way.
+ */
+function viewWall(scene, view) {
+  const named = scene.walls.find((w) => w.id === view.wall)
+  if (named) return named
+  const [dx, dz] = view.dir
+  const want = ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360
+  const near = scene.walls.filter((w) => {
+    if (w.interior) return false
+    const diff = Math.abs(((w.azimuthDeg - want + 540) % 360) - 180)
+    return diff <= 30
+  })
+  return near.sort((a, b) => b.lengthM - a.lengthM)[0]
+}
+
+const OPENING_WORD = {
+  window: { casement: 'two-casement window', single: 'single casement window', triple: 'three-pane window', picture: 'large fixed picture window', french: 'floor-to-ceiling French window' },
+  door: { panel: 'panelled door', flush: 'flush modern door', glazed: 'glazed door', double: 'double doors', sliding: 'sliding barn door', entrance: 'steel front door' },
+  opening: { square: 'open doorway (no door)', arch: 'arched opening' },
+  radiator: { panel: 'white steel panel radiator', column: 'column radiator', vertical: 'tall vertical radiator' },
+  towelRail: { ladder: 'heated ladder towel rail' },
+  airCon: { split: 'wall-mounted split air conditioner' },
+  sconce: { globe: 'globe wall light', up: 'uplighter wall light', arm: 'swing-arm wall light', gooseneck: 'black gooseneck wall sconce', bulkhead: 'caged bulkhead wall light', cagedDouble: 'double caged pipe wall sconce' },
+  art: { landscape: 'gilt-framed landscape painting', gilded: 'gold-framed oil painting', photo: 'framed sepia photograph', oval: 'oval carved frame with a print', clock: 'chrome station wall clock' },
+  mirror: { round: 'round mirror', rect: 'rectangular mirror', arch: 'arched mirror' },
+  tv: { tv55: 'wall-mounted 55-inch television', tv65: 'wall-mounted 65-inch television' },
+}
+
+function openingWord(o) {
+  const word = OPENING_WORD[o.kind]?.[o.variant] ?? o.kind
+  return o.finish && !['white', 'black'].includes(o.finish) && ['window', 'door', 'opening'].includes(o.kind)
+    ? `${o.finish} ${word}`
+    : word
+}
+
+function shapeWord(room, scene) {
+  if (room.shape === 'l') return 'L-shaped'
+  if (room.shape === 'studio') return 'studio'
+  if (room.shape === 'custom') {
+    const n = scene.walls.filter((w) => !w.interior).length
+    return n === 4 ? 'rectangular' : `${n}-walled irregular`
+  }
+  return 'rectangular'
 }
 
 function trueAzimuth(scene, localDeg) {

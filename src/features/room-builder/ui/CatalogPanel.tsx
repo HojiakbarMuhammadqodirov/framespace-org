@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CATALOG, CATALOG_GROUPS, MATERIAL_HEX, type CatalogEntry, type CatalogGroup } from '../catalog'
+import { CATALOG, CATALOG_GROUPS, MATERIAL_HEX, thumbnailFor, type CatalogEntry, type CatalogGroup } from '../catalog'
 import { metres, useMoneyFormat } from '../format'
 import { useBuilder } from '../store'
 import { Panel } from './chrome'
@@ -106,6 +106,7 @@ const CSS = `
   overflow: hidden;
 }
 .rb-cat__thumb svg { width: 82%; height: 82%; }
+.rb-cat__photo { width: 88%; height: 88%; object-fit: contain; mix-blend-mode: multiply; }
 .rb-cat__add {
   position: absolute;
   top: 6px;
@@ -275,6 +276,7 @@ function CatalogCard({
   aria: string
   onAdd: () => void
 }) {
+  const photo = thumbnailFor(entry)
   return (
     <button
       type="button"
@@ -288,7 +290,12 @@ function CatalogCard({
       onClick={onAdd}
     >
       <span className="rb-cat__thumb" aria-hidden="true">
-        <PieceThumb kind={entry.kind} color={MATERIAL_HEX[entry.material]} />
+        {photo ? (
+          // The real product shot on white, for pieces that have one.
+          <img className="rb-cat__photo" src={photo} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <PieceThumb kind={entry.kind} color={MATERIAL_HEX[entry.material]} />
+        )}
         {count > 0 && <span className="rb-cat__count">{count}</span>}
         <span className="rb-cat__add">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">

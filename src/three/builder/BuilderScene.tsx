@@ -4,7 +4,7 @@ import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 
 import { DimensionLine } from '@/ui/DimensionLine'
-import { buildWalls, findWall, snap } from '@/features/room-builder/geometry'
+import { buildWalls, snap } from '@/features/room-builder/geometry'
 import { findCollisions, useBuilder } from '@/features/room-builder/store'
 import type { Vec2 } from '@/features/room-builder/types'
 import { CameraRig } from './CameraRig'
@@ -92,13 +92,14 @@ function DragPlane() {
       state.moveFixtureTo(active.id, p)
       return
     }
-    const wall = findWall(buildWalls(active.base.room), active.id)
-    if (!wall) return
-    const outward = (p.x - active.origin.x) * wall.nx + (p.z - active.origin.z) * wall.nz
-    state.resizeByWall(active.id, outward, active.base)
+    if (active.kind === 'corner') {
+      state.dragCornerTo(p)
+      return
+    }
+    state.dragWallTo(p)
   }
 
-  const reach = Math.max(room.width, room.depth) * 3 + 12
+  const reach = Math.max(room.width, room.depth) * 3 + 24
 
   // Shared unit plane, scaled — a fresh geometry per pointer move during a wall
   // drag would allocate a buffer thousands of times over one gesture.
@@ -135,7 +136,11 @@ function DimensionLabels() {
         .map((wall) => (
           <Html
             key={wall.id}
-            position={[wall.mid.x + wall.nx * 0.5, 0.02, wall.mid.z + wall.nz * 0.5]}
+            position={[
+              wall.mid.x + wall.nx * (wall.thickness + 0.38),
+              0.02,
+              wall.mid.z + wall.nz * (wall.thickness + 0.38),
+            ]}
             center
             zIndexRange={[20, 0]}
             style={{ pointerEvents: 'none', width: 128 }}
@@ -152,6 +157,11 @@ function DimensionLabels() {
 function Registrar() {
   const { camera, size, gl } = useThree()
   const setPicker = useBuilder((s) => s.setPicker)
+
+  // Dev only: lets a browser test aim at things above the floor.
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __fsCamera?: THREE.Camera }).__fsCamera = camera
+  }, [camera])
 
   // Lets an HTML drop target ask where on the floor the pointer is.
   useEffect(() => {

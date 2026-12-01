@@ -1,3 +1,4 @@
+import { fixturePrice } from '../fixtures'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -173,14 +174,18 @@ export function BudgetCounter() {
   const { t } = useTranslation()
   const fmt = useMoneyFormat()
   const items = useBuilder((s) => s.scene.items)
+  const fixtures = useBuilder((s) => s.scene.fixtures)
   const budget = useBuilder((s) => s.scene.budget)
   const setBudget = useBuilder((s) => s.setBudget)
   const [editing, setEditing] = useState(false)
   const [custom, setCustom] = useState('')
 
+  // Furniture plus what is fitted to the walls: windows, doors, radiators…
   const spent = useMemo(
-    () => items.reduce((sum, item) => sum + entryFor(item.catalogId).price, 0),
-    [items]
+    () =>
+      items.reduce((sum, item) => sum + entryFor(item.catalogId).price, 0) +
+      fixtures.reduce((sum, fixture) => sum + fixturePrice(fixture), 0),
+    [items, fixtures]
   )
   const over = spent > budget
   const ratio = budget > 0 ? Math.min(1, spent / budget) : spent > 0 ? 1 : 0

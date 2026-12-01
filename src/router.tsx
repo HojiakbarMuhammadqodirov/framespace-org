@@ -29,6 +29,8 @@ function page<T>(load: () => Promise<T>, pick: (m: T) => React.ComponentType) {
 /* Every other route is its own chunk. The 3D-heavy ones especially must never
    land in the entry bundle. */
 const Styleguide = lazy(() => import('@/pages/Styleguide'))
+// Dev-only model lineups; the import is dead code in a production build.
+const DevPage = import.meta.env.DEV ? lazy(() => import('@/pages/dev/DevPage')) : null
 const NotFound = page(() => import('@/pages/NotFound'), (m) => m.NotFound)
 
 const Gallery = page(() => import('@/pages/public/Gallery'), (m) => m.Gallery)
@@ -175,6 +177,16 @@ function AppRoutes() {
           </Suspense>
         }
       />
+      {DevPage && (
+        <Route
+          path="/dev/:page"
+          element={
+            <Suspense fallback={null}>
+              <DevPage />
+            </Suspense>
+          }
+        />
+      )}
       {/* The old prototype app is gone; old links land on the home page. */}
       <Route path="/legacy/*" element={<Navigate to="/" replace />} />
     </Routes>

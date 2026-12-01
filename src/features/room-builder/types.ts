@@ -13,35 +13,65 @@ export interface Vec2 {
   z: number
 }
 
-export type RoomShape = 'rect' | 'l' | 'studio'
+/**
+ * `rect`, `l` and `studio` are the starting presets; the first edit that a
+ * preset cannot describe (a wall split, a corner dragged off square, a wall
+ * pushed out into a bay) turns the room `custom`, and from then on the
+ * outline in `corners` is the whole truth.
+ */
+export type RoomShape = 'rect' | 'l' | 'studio' | 'custom'
+
+/**
+ * One corner of the floor outline. The wall that STARTS at this corner (runs
+ * to the next corner) carries the corner's `id` as its wall id and the
+ * corner's `t` as its thickness, so a wall keeps its identity — and its
+ * windows, paint and wallpaper — while the outline around it changes.
+ */
+export interface Corner {
+  id: string
+  x: number
+  z: number
+  /** Thickness of the wall starting here, metres. Absent = WALL_T. */
+  t?: number
+}
+
+/** A free-standing interior wall (a partition), drawn centred on a → b. */
+export interface Partition {
+  id: string
+  a: Vec2
+  b: Vec2
+  /** Thickness, metres. Absent = PARTITION_T. */
+  t?: number
+}
 
 export interface Room {
   shape: RoomShape
-  /** East–west extent. */
+  /** East–west extent of the outline's bounding box. */
   width: number
-  /** North–south extent. */
+  /** North–south extent of the outline's bounding box. */
   depth: number
   /** Floor to ceiling. */
   height: number
-  /** L-shape only: the bite taken out of the south-east corner. */
+  /** L-shape preset only: the bite taken out of the south-east corner. */
   notchW: number
   notchD: number
+  /**
+   * The floor outline, clockwise on the plan (east, then south): wall i runs
+   * from corner i to corner i + 1. The bounding box always starts at (0, 0).
+   * Absent on scenes saved before walls could be edited: derived from the
+   * preset by `cornersOf`.
+   */
+  corners?: Corner[]
+  /** Interior walls. Absent = the preset's (the studio has one). */
+  partitions?: Partition[]
 }
 
 /**
- * Stable wall identities rather than array indices, so a fixture stays on "the
- * east wall" when the footprint is re-derived after a resize.
+ * Wall ids are corner (or partition) ids. Rooms that started as a preset keep
+ * the old names — 'north', 'east', 'south', 'west', 'notchS', 'notchE',
+ * 'partition' — so saved fixtures and accent walls still find their wall.
  */
-export type WallId = 'north' | 'east' | 'south' | 'west' | 'notchS' | 'notchE' | 'partition'
-
-/** How a drag along a wall's outward normal edits the room. */
-export interface WallHandle {
-  dim: 'width' | 'depth' | 'notchW' | 'notchD'
-  /** newValue = old + gain * metresDraggedOutward */
-  gain: 1 | -1
-  /** Min-anchored walls carry the contents with them, so nothing teleports. */
-  shiftAxis: 'x' | 'z' | null
-}
+export type WallId = string
 
 export interface Wall {
   id: WallId
@@ -51,18 +81,48 @@ export interface Wall {
   /** Unit vector a → b. */
   dx: number
   dz: number
-  /** Unit outward normal (points away from the floor area). */
+  /** Unit outward normal (points away from the floor area). For a partition:
+   *  the side its fixtures face away from. */
   nx: number
   nz: number
   length: number
-  /** Rotation about Y that aligns a box's local +X with a → b. */
+  /** Rotation about Y that aligns a box's local +X with a → b (local +Z then
+   *  points into the room, along −n). */
   angle: number
-  handle: WallHandle | null
+  /** Metres. Outline walls grow outward from the floor edge; partitions are
+   *  centred on their line. */
+  thickness: number
   /** A partition standing inside the floor area rather than enclosing it. */
   interior: boolean
+  /** Index into `room.corners` (wall i runs corner i → i + 1), −1 for partitions. */
+  index: number
 }
 
-export type FixtureKind = 'window' | 'door' | 'radiator' | 'socket'
+export type FixtureKind =
+  | 'window'
+  | 'door'
+  | 'opening'
+  | 'radiator'
+  | 'towelRail'
+  | 'airCon'
+  | 'socket'
+  | 'switch'
+  | 'thermostat'
+  | 'sconce'
+  | 'mirror'
+  | 'art'
+  | 'tv'
+
+/** Frame, leaf or faceplate finish of a fixture. Labels are translated. */
+export type FixtureFinish =
+  | 'white'
+  | 'oak'
+  | 'walnut'
+  | 'black'
+  | 'anthracite'
+  | 'steel'
+  | 'brass'
+  | 'chrome'
 
 export interface Fixture {
   id: string
@@ -70,6 +130,15 @@ export interface Fixture {
   wall: WallId
   /** Centre offset in metres measured from the wall's `a` end. */
   t: number
+  /** Model variant (casement, panel, column…). Absent = the kind's default. */
+  variant?: string
+  /** Custom size and height off the floor, metres. Absent = the variant's. */
+  w?: number
+  h?: number
+  sill?: number
+  finish?: FixtureFinish
+  /** Doors: hinges on the other side (mirrors the leaf and handle). */
+  flip?: boolean
 }
 
 /** Finish applied to a placed piece. Labels are translated, values are not. */
@@ -122,14 +191,23 @@ export type FloorKey =
  * an accent wall is one tap rather than a second paint system.
  */
 export interface Surfaces {
-  /** Hex paint colour for every wall without an override. */
+  /** Hex paint colour for every wall without an override. Also tints a
+   *  tintable wallpaper or tile. */
   wall: string
   /** Accent walls: wall id → hex. */
   wallOverrides: Partial<Record<WallId, string>>
+  /** Room-wide wall finish: paint, a wallpaper, tile… Absent = paint. */
+  wallFinish?: WallFinishKey
+  /** Per-wall finish: wall id → finish. */
+  finishOverrides?: Partial<Record<WallId, WallFinishKey>>
   floor: FloorKey
   /** Hex ceiling colour. */
   ceiling: string
 }
+
+/** Wall finishes (src/three/materials/wallFinishes.ts). Kept loose here so the
+ *  data model does not import three.js. */
+export type WallFinishKey = string
 
 export type LightingPreset = 'morning' | 'afternoon' | 'evening' | 'lamps'
 
@@ -175,7 +253,9 @@ export type Drag =
   /** `base` is the scene as it stood when the drag started: every move during
    *  the drag is computed from it, never from the previous frame, so a wall
    *  drag cannot accumulate rounding into a drift. */
-  | { kind: 'wall'; id: WallId; origin: Vec2; base: Scene }
+  | { kind: 'wall'; id: WallId; origin: Vec2; base: Scene; jogs: [string, string] }
+  /** A corner of the outline, or one end of a partition (`end`). */
+  | { kind: 'corner'; id: string; end?: 'a' | 'b'; base: Scene }
 
 /** Screen point → floor point, registered by the scene for HTML drop targets. */
 export type FloorPicker = (clientX: number, clientY: number) => Vec2 | null

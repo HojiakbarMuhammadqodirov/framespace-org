@@ -12,7 +12,8 @@ import { handlePaywallError } from '@/features/paywall/errors'
 import { RenderSceneError, renderScene } from '@/features/room-builder/api'
 import { entryFor, sizeOf } from '@/features/room-builder/catalog'
 import { localeOf, useMoneyFormat } from '@/features/room-builder/format'
-import { FIXTURE_SIZE, buildWalls, findWall, footprint, wallPoint } from '@/features/room-builder/geometry'
+import { fixtureDims } from '@/features/room-builder/fixtures'
+import { buildWalls, findWall, footprint, wallPoint } from '@/features/room-builder/geometry'
 import { useHouse, useHouses, type House, type HouseRender, type HouseRenderRoom } from '@/features/room-builder/house'
 import { buildScenePayload, estimatedTotal } from '@/features/room-builder/payload'
 import { HOUSE_ROOM_KINDS, type HouseRoomKind } from '@/features/room-builder/sample'
@@ -264,11 +265,11 @@ function FloorPlan({ house, onOpen }: { house: House; onOpen: (roomId: string) =
               )
             })}
             {scene.fixtures
-              .filter((f) => f.kind === 'window' || f.kind === 'door')
+              .filter((f) => f.kind === 'window' || f.kind === 'door' || f.kind === 'opening')
               .map((f) => {
                 const wall = findWall(walls, f.wall)
                 if (!wall) return null
-                const half = FIXTURE_SIZE[f.kind].w / 2
+                const half = fixtureDims(f, scene.room.height, wall.length).w / 2
                 const a = wallPoint(wall, f.t - half)
                 const b = wallPoint(wall, f.t + half)
                 return (

@@ -16,31 +16,44 @@
  */
 import { create } from 'zustand'
 import { persist, type PersistStorage, type StorageValue } from 'zustand/middleware'
-import { DEFAULT_SURFACES, clampSize, entryFor, MATERIAL_KEYS, sizeOf } from './catalog'
+import { DEFAULT_SURFACES, RETIRED_IDS, clampSize, entryFor, MATERIAL_KEYS, sizeOf } from './catalog'
 import {
   GRID,
+  PARTITION_T,
+  THICKNESS_LIMITS,
   WALL_MAGNET,
   boxesOverlap,
   buildWalls,
   clamp,
   clampFixtureT,
   containPoint,
+  cornersOf,
   findWall,
   itemBox,
+  moveOutlineCorner,
+  moveOutlineWall,
   nearestWall,
   nextId,
   normaliseRoom,
-  ROOM_LIMITS,
+  partitionsOf,
+  rebaseOutline,
+  removeOutlineCorner,
+  sideOf,
   snap,
   SHAPE_PRESETS,
+  splitOutlineWall,
+  tidy,
   wallPoint,
 } from './geometry'
+import { FIXTURE_TYPES, defaultVariant, fixtureDims, isFixtureKind } from './fixtures'
 import { detectQuality, type QualityTier } from './quality'
 import { DEFAULT_ENVIRONMENT, normaliseEnvironment, presetFor, type SceneEnvironment } from './environment'
 import type {
+  Corner,
   Drag,
   Fixture,
   FixtureKind,
+  Partition,
   FloorKey,
   FloorPicker,
   Item,
@@ -55,6 +68,7 @@ import type {
   Vec2,
   ViewMode,
   Wall,
+  WallFinishKey,
   WallId,
 } from './types'
 
@@ -87,7 +101,15 @@ export function upgradeScene(scene: Scene): Scene {
         : {},
     floor: stored?.floor ?? base.floor,
     ceiling: stored && HEX.test(stored.ceiling) ? stored.ceiling : base.ceiling,
+    wallFinish: typeof stored?.wallFinish === 'string' ? stored.wallFinish : 'paint',
+    finishOverrides:
+      stored?.finishOverrides && typeof stored.finishOverrides === 'object'
+        ? { ...stored.finishOverrides }
+        : {},
   }
+  // Before walls could be edited the outline was implied by the preset; it is
+  // written out now so every later edit starts from explicit corners.
+  const room = normaliseRoom({ ...scene.room })
   // Before the environment panel there was only a lighting preset.
   const environment = normaliseEnvironment(
     (scene as Partial<Scene>).environment,
@@ -95,17 +117,21 @@ export function upgradeScene(scene: Scene): Scene {
   )
   return {
     ...scene,
+    room,
     surfaces,
     environment,
     lighting: presetFor(environment),
-    items: scene.items.map((item) =>
-      item.size ? { ...item, size: clampSize(item.catalogId, item.size) } : item
-    ),
+    // A fixture kind this build does not know (a newer save opened in an
+    // older tab, say) is dropped rather than drawn as something else.
+    fixtures: scene.fixtures.filter((f) => isFixtureKind(f.kind)),
+    items: scene.items
+      .map((item) => (RETIRED_IDS[item.catalogId] ? { ...item, catalogId: RETIRED_IDS[item.catalogId] } : item))
+      .map((item) => (item.size ? { ...item, size: clampSize(item.catalogId, item.size) } : item)),
   }
 }
 
 export function initialScene(): Scene {
-  const room = { ...SHAPE_PRESETS.rect }
+  const room = normaliseRoom({ ...SHAPE_PRESETS.rect })
   return {
     room,
     // A window and a door so the room is a room, not a box, on first paint.
@@ -131,10 +157,18 @@ function sameScene(a: Scene, b: Scene): boolean {
 
 function cloneScene(scene: Scene): Scene {
   return {
-    room: { ...scene.room },
+    room: {
+      ...scene.room,
+      corners: scene.room.corners?.map((c) => ({ ...c })),
+      partitions: scene.room.partitions?.map((p) => ({ ...p, a: { ...p.a }, b: { ...p.b } })),
+    },
     fixtures: scene.fixtures.map((f) => ({ ...f })),
     items: scene.items.map((i) => ({ ...i })),
-    surfaces: { ...scene.surfaces, wallOverrides: { ...scene.surfaces.wallOverrides } },
+    surfaces: {
+      ...scene.surfaces,
+      wallOverrides: { ...scene.surfaces.wallOverrides },
+      finishOverrides: { ...scene.surfaces.finishOverrides },
+    },
     lighting: scene.lighting,
     environment: { ...scene.environment },
     budget: scene.budget,
@@ -168,9 +202,24 @@ export interface BuilderState {
   /** Switches persistence to `framespace.room.<id>` and restores that scene. */
   load: (id: string) => void
 
-  applyPreset: (shape: RoomShape) => void
+  applyPreset: (shape: Exclude<RoomShape, 'custom'>) => void
   setRoom: (patch: Partial<Room>, record?: boolean) => void
-  resizeByWall: (wallId: WallId, metresOutward: number, base: Scene) => void
+  /** Live wall / corner drags: the pointer's floor point, read against `drag`. */
+  dragWallTo: (p: Vec2) => void
+  dragCornerTo: (p: Vec2) => void
+  /** Pushes a wall out (positive) or in along its normal, one undo step. */
+  moveWall: (wallId: WallId, metresOutward: number) => void
+  setWallLength: (wallId: WallId, length: number, record?: boolean) => void
+  setWallThickness: (wallId: WallId, thickness: number, record?: boolean) => void
+  /** Cuts a wall in two at `at` metres from its start (default: the middle). */
+  splitWall: (wallId: WallId, at?: number) => WallId | null
+  /** Joins a wall with the one after it, removing the corner between them. */
+  joinWall: (wallId: WallId) => boolean
+  /** Removes the corner at the start of this wall (the wall merges backward). */
+  removeCorner: (cornerId: string) => boolean
+  addPartition: (at?: Vec2) => WallId
+  rotatePartition: (wallId: WallId) => void
+  removeWall: (wallId: WallId) => void
 
   addItem: (catalogId: string, at?: Vec2) => string
   moveItem: (id: string, x: number, z: number, magnet?: boolean) => void
@@ -192,9 +241,15 @@ export interface BuilderState {
   setFloor: (floor: FloorKey) => void
   setCeilingPaint: (hex: string) => void
 
-  addFixture: (kind: FixtureKind, at?: Vec2) => string
+  addFixture: (kind: FixtureKind, at?: Vec2, variant?: string) => string
   moveFixtureTo: (id: string, at: Vec2) => void
   setFixtureOffset: (id: string, t: number) => void
+  /** Variant, finish, size, height off the floor, hinge side. */
+  updateFixture: (id: string, patch: Partial<Pick<Fixture, 'variant' | 'finish' | 'w' | 'h' | 'sill' | 'flip'>>, record?: boolean) => void
+  /** Room-wide wall finish (paint, wallpaper, tile…). */
+  setWallFinish: (key: WallFinishKey) => void
+  /** One wall's finish; `null` hands it back to the room's. */
+  setWallFinishOverride: (wall: WallId, key: WallFinishKey | null) => void
 
   nudge: (dx: number, dz: number) => void
   removeSelected: () => void
@@ -316,7 +371,7 @@ export const useBuilder = create<BuilderState>()(
 
         applyPreset: (shape) =>
           mutate((scene) => {
-            const room = { ...SHAPE_PRESETS[shape] }
+            const room = normaliseRoom({ ...SHAPE_PRESETS[shape] })
             const walls = buildWalls(room)
             return {
               ...scene,
@@ -325,7 +380,7 @@ export const useBuilder = create<BuilderState>()(
               // a fixture whose wall no longer exists moves to the north wall.
               fixtures: scene.fixtures.map((fixture) => {
                 const wall = findWall(walls, fixture.wall) ?? walls[0]
-                return { ...fixture, wall: wall.id, t: clampFixtureT(fixture.kind, wall, fixture.t) }
+                return { ...fixture, wall: wall.id, t: clampFixtureT(fixture, wall, fixture.t, room.height) }
               }),
               // Nothing is thrown away on a shape change: every piece is pulled
               // back inside the new outline instead.
@@ -335,34 +390,238 @@ export const useBuilder = create<BuilderState>()(
 
         setRoom: (patch, rec = true) =>
           mutate((scene) => {
-            const room = normaliseRoom({ ...scene.room, ...patch })
+            const current = scene.room
+            if (current.shape === 'custom' && (patch.width !== undefined || patch.depth !== undefined)) {
+              // A drawn outline has no "width" of its own to regenerate from:
+              // stretch it instead, moving every corner on the far half.
+              const stretched = stretchOutline(current, patch)
+              if (!stretched) return scene
+              return withOutline(scene, stretched.corners, stretched.partitions, { height: patch.height })
+            }
+            const room = normaliseRoom({ ...current, ...patch })
             return { ...scene, room, ...reflow(scene, room) }
           }, rec),
 
-        resizeByWall: (wallId, metresOutward, base) => {
-          const wall = findWall(buildWalls(base.room), wallId)
-          if (!wall?.handle) return
-          const { dim, gain, shiftAxis } = wall.handle
-          const delta = snap(metresOutward * gain)
-          const limits = dim === 'width' || dim === 'depth' ? ROOM_LIMITS[dim] : ([0.6, 40] as const)
-          const target = clamp(base.room[dim] + delta, limits[0], limits[1])
-          const applied = target - base.room[dim]
-          if (get().scene.room[dim] === target) return
+        dragWallTo: (p) => {
+          const drag = get().drag
+          if (drag?.kind !== 'wall') return
+          const { base, origin, jogs } = drag
+          const wall = findWall(buildWalls(base.room), drag.id)
+          if (!wall) return
+          if (wall.interior) {
+            // A partition moves freely, on the grid.
+            const dx = snap(p.x - origin.x)
+            const dz = snap(p.z - origin.z)
+            mutateLive(() => movePartition(base, wall.id, dx, dz))
+            return
+          }
+          const outward = snap((p.x - origin.x) * wall.nx + (p.z - origin.z) * wall.nz)
+          const next = pushWall(base, wall, outward, jogs)
+          if (next) mutateLive(() => next)
+        },
 
-          mutateLive((scene) => {
-            const room = normaliseRoom({ ...base.room, [dim]: target })
-            // Min-anchored walls carry the contents: the origin is pinned to that
-            // corner, so growing the room there would otherwise slide every piece.
-            const moved = shiftAxis
-              ? base.items.map((item) => ({ ...item, [shiftAxis]: item[shiftAxis] + applied }))
-              : base.items
-            return {
-              ...scene,
-              room,
-              items: moved,
-              ...reflow({ ...base, items: moved }, room),
+        dragCornerTo: (p) => {
+          const drag = get().drag
+          if (drag?.kind !== 'corner') return
+          const { base } = drag
+          const at = { x: snap(p.x), z: snap(p.z) }
+          if (drag.end) {
+            const parts = partitionsOf(base.room)
+            const room = base.room
+            const fitted = { x: clamp(at.x, 0, room.width), z: clamp(at.z, 0, room.depth) }
+            const updated = parts.map((part) => {
+              if (part.id !== drag.id) return part
+              const moved = { ...part, [drag.end!]: fitted }
+              return Math.hypot(moved.a.x - moved.b.x, moved.a.z - moved.b.z) < 0.3 ? part : moved
+            })
+            mutateLive(() => withOutline(base, cornersOf(base.room), updated))
+            return
+          }
+          const corners = cornersOf(base.room)
+          const k = corners.findIndex((c) => c.id === drag.id)
+          if (k < 0) return
+          const moved = moveOutlineCorner(corners, k, at)
+          if (moved) mutateLive(() => withOutline(base, moved, partitionsOf(base.room)))
+        },
+
+        moveWall: (wallId, metresOutward) => {
+          const { scene } = get()
+          const wall = findWall(buildWalls(scene.room), wallId)
+          if (!wall) return
+          if (wall.interior) {
+            mutate((s2) => movePartition(s2, wallId, wall.nx * metresOutward, wall.nz * metresOutward))
+            return
+          }
+          const next = pushWall(scene, wall, metresOutward, [nextId('w'), nextId('w')])
+          if (next) mutate(() => next)
+        },
+
+        setWallLength: (wallId, length, rec = true) => {
+          const { scene } = get()
+          const walls = buildWalls(scene.room)
+          const wall = findWall(walls, wallId)
+          if (!wall) return
+          const target = clamp(tidy(length), 0.3, 24)
+          const delta = target - wall.length
+          if (Math.abs(delta) < 0.0005) return
+          if (wall.interior) {
+            mutate((s2) => {
+              const parts = partitionsOf(s2.room).map((part) =>
+                part.id === wallId
+                  ? { ...part, b: { x: part.a.x + wall.dx * target, z: part.a.z + wall.dz * target } }
+                  : part
+              )
+              return withOutline(s2, cornersOf(s2.room), parts)
+            }, rec)
+            return
+          }
+          // Lengthen by moving the next wall along; if that one runs parallel
+          // (nothing to push), move the previous wall back instead.
+          const outline = walls.filter((w) => !w.interior)
+          const n = outline.length
+          const next = outline[(wall.index + 1) % n]
+          const prev = outline[(wall.index - 1 + n) % n]
+          const viaNext = wall.dx * next.nx + wall.dz * next.nz
+          const viaPrev = -(wall.dx * prev.nx + wall.dz * prev.nz)
+          const result =
+            Math.abs(viaNext) > 0.2
+              ? pushWall(scene, next, delta * viaNext, [nextId('w'), nextId('w')])
+              : Math.abs(viaPrev) > 0.2
+                ? pushWall(scene, prev, delta * viaPrev, [nextId('w'), nextId('w')])
+                : null
+          if (result) mutate(() => result, rec)
+        },
+
+        setWallThickness: (wallId, thickness, rec = true) => {
+          const t = tidy(clamp(thickness, THICKNESS_LIMITS[0], THICKNESS_LIMITS[1]))
+          mutate((scene) => {
+            const corners = cornersOf(scene.room).map((c) => (c.id === wallId ? { ...c, t } : c))
+            const partitions = partitionsOf(scene.room).map((p) => (p.id === wallId ? { ...p, t } : p))
+            // Thickness never changes the floor, so a preset stays a preset.
+            const room = normaliseRoom({ ...scene.room, corners, partitions })
+            return { ...scene, room }
+          }, rec)
+        },
+
+        splitWall: (wallId, at) => {
+          const { scene } = get()
+          const walls = buildWalls(scene.room)
+          const wall = findWall(walls, wallId)
+          if (!wall) return null
+          const cut = at ?? snap(wall.length / 2, 0.05)
+          const newId = nextId(wall.interior ? 'pt' : 'w')
+          let ok = false
+          mutate((s2) => {
+            let next: Scene
+            if (wall.interior) {
+              if (cut < 0.2 || cut > wall.length - 0.2) return s2
+              const point = wallPoint(wall, cut)
+              const parts = partitionsOf(s2.room).flatMap((part) =>
+                part.id === wallId
+                  ? [
+                      { ...part, b: point },
+                      { id: newId, a: point, b: part.b, t: part.t },
+                    ]
+                  : [part]
+              )
+              next = withOutline(s2, cornersOf(s2.room), parts)
+            } else {
+              const corners = splitOutlineWall(cornersOf(s2.room), wall.index, cut, newId)
+              if (!corners) return s2
+              next = withOutline(s2, corners, partitionsOf(s2.room))
             }
+            ok = true
+            // Fixtures past the cut belong to the new half, measured from it.
+            const fixtures = next.fixtures.map((f) =>
+              f.wall === wallId && f.t > cut ? { ...f, wall: newId, t: f.t - cut } : f
+            )
+            const surfaces = copyWallLook(next.surfaces, wallId, newId)
+            return { ...next, fixtures: refit(fixtures, next.room), surfaces }
           })
+          return ok ? newId : null
+        },
+
+        joinWall: (wallId) => {
+          const { scene } = get()
+          const walls = buildWalls(scene.room)
+          const wall = findWall(walls, wallId)
+          if (!wall || wall.interior) return false
+          const corners = cornersOf(scene.room)
+          const n = corners.length
+          const k = (wall.index + 1) % n
+          const gone = corners[k].id
+          const merged = removeOutlineCorner(corners, k)
+          if (!merged) return false
+          // Corner k is removed: the wall that started there is absorbed. With
+          // k = 0 the joined wall now starts at the old last corner.
+          mutate((s2) => {
+            const next = withOutline(s2, merged, partitionsOf(s2.room))
+            return { ...next, fixtures: reattach(s2, next, [gone]) }
+          })
+          return true
+        },
+
+        removeCorner: (cornerId) => {
+          const { scene } = get()
+          const corners = cornersOf(scene.room)
+          const k = corners.findIndex((c) => c.id === cornerId)
+          if (k < 0) return false
+          const merged = removeOutlineCorner(corners, k)
+          if (!merged) return false
+          mutate((s2) => {
+            const next = withOutline(s2, merged, partitionsOf(s2.room))
+            return { ...next, fixtures: reattach(s2, next, [cornerId]) }
+          })
+          return true
+        },
+
+        addPartition: (at) => {
+          const { scene } = get()
+          const id = nextId('pt')
+          const centre = at ?? { x: scene.room.width / 2, z: scene.room.depth / 2 }
+          const half = Math.min(1, scene.room.depth / 3)
+          const x = snap(clamp(centre.x, 0.3, scene.room.width - 0.3))
+          const z0 = snap(clamp(centre.z - half, 0, scene.room.depth))
+          const z1 = snap(clamp(centre.z + half, 0, scene.room.depth))
+          mutate((s2) =>
+            withOutline(s2, cornersOf(s2.room), [
+              ...partitionsOf(s2.room),
+              { id, a: { x, z: z0 }, b: { x, z: z1 }, t: PARTITION_T },
+            ])
+          )
+          set({ selection: { kind: 'wall', id } })
+          return id
+        },
+
+        rotatePartition: (wallId) =>
+          mutate((scene) => {
+            const parts = partitionsOf(scene.room).map((part) => {
+              if (part.id !== wallId) return part
+              const cx = (part.a.x + part.b.x) / 2
+              const cz = (part.a.z + part.b.z) / 2
+              const hx = (part.b.x - part.a.x) / 2
+              const hz = (part.b.z - part.a.z) / 2
+              const fit = (p: Vec2) => ({
+                x: tidy(clamp(snap(p.x), 0, scene.room.width)),
+                z: tidy(clamp(snap(p.z), 0, scene.room.depth)),
+              })
+              return { ...part, a: fit({ x: cx + hz, z: cz - hx }), b: fit({ x: cx - hz, z: cz + hx }) }
+            })
+            return withOutline(scene, cornersOf(scene.room), parts)
+          }),
+
+        removeWall: (wallId) => {
+          const { scene, selection } = get()
+          if (!partitionsOf(scene.room).some((p) => p.id === wallId)) return
+          mutate((s2) => {
+            const next = withOutline(
+              s2,
+              cornersOf(s2.room),
+              partitionsOf(s2.room).filter((p) => p.id !== wallId)
+            )
+            return { ...next, fixtures: next.fixtures.filter((f) => f.wall !== wallId) }
+          })
+          if (selection?.kind === 'wall' && selection.id === wallId) set({ selection: null })
         },
 
         addItem: (catalogId, at) => {
@@ -501,18 +760,25 @@ export const useBuilder = create<BuilderState>()(
           mutate((scene) => ({ ...scene, surfaces: { ...scene.surfaces, ceiling: hex } }))
         },
 
-        addFixture: (kind, at) => {
+        addFixture: (kind, at, variant) => {
           const { scene } = get()
           const walls = buildWalls(scene.room)
-          const target = at ? nearestWall(walls, at) : { wall: walls[0], t: walls[0].length / 2 }
+          // A tap (no drop point) lands on the longest outside wall.
+          const longest = walls
+            .filter((w) => !w.interior)
+            .reduce((best, w) => (w.length > best.length ? w : best), walls[0])
+          const target = at ? nearestWall(walls, at) : { wall: longest, t: longest.length / 2 }
           const id = nextId('fx')
-          mutate((next) => ({
-            ...next,
-            fixtures: [
-              ...next.fixtures,
-              { id, kind, wall: target.wall.id, t: clampFixtureT(kind, target.wall, target.t) },
-            ],
-          }))
+          const type = FIXTURE_TYPES[kind]
+          const fixture: Fixture = {
+            id,
+            kind,
+            wall: target.wall.id,
+            t: 0,
+            ...(variant && type.variants[variant] && variant !== defaultVariant(kind) ? { variant } : {}),
+          }
+          fixture.t = clampFixtureT(fixture, target.wall, target.t, scene.room.height)
+          mutate((next) => ({ ...next, fixtures: [...next.fixtures, fixture] }))
           set({ selection: { kind: 'fixture', id } })
           return id
         },
@@ -528,7 +794,7 @@ export const useBuilder = create<BuilderState>()(
                 return {
                   ...fixture,
                   wall: hit.wall.id,
-                  t: clampFixtureT(fixture.kind, hit.wall, hit.t),
+                  t: clampFixtureT(fixture, hit.wall, hit.t, scene.room.height),
                 }
               }),
             }
@@ -542,10 +808,48 @@ export const useBuilder = create<BuilderState>()(
               fixtures: scene.fixtures.map((fixture) => {
                 if (fixture.id !== id) return fixture
                 const wall = findWall(walls, fixture.wall)
-                return wall ? { ...fixture, t: clampFixtureT(fixture.kind, wall, t) } : fixture
+                return wall ? { ...fixture, t: clampFixtureT(fixture, wall, t, scene.room.height) } : fixture
               }),
             }
           }, false),
+
+        updateFixture: (id, patch, rec = true) =>
+          mutate((scene) => {
+            const walls = buildWalls(scene.room)
+            return {
+              ...scene,
+              fixtures: scene.fixtures.map((fixture) => {
+                if (fixture.id !== id) return fixture
+                let next: Fixture = { ...fixture, ...patch }
+                if (patch.variant && patch.variant !== fixture.variant) {
+                  // A new variant starts at its own size, not the old one's.
+                  const { w: _w, h: _h, sill: _s, ...rest } = next
+                  next = rest
+                  if (patch.variant === defaultVariant(fixture.kind)) delete next.variant
+                }
+                // Store sizes as they will be drawn, so a field shows the truth.
+                const wall = findWall(walls, next.wall)
+                const dims = fixtureDims(next, scene.room.height, wall?.length)
+                if (patch.w !== undefined) next.w = dims.w
+                if (patch.h !== undefined) next.h = dims.h
+                if (patch.sill !== undefined) next.sill = dims.sill
+                return wall ? { ...next, t: clampFixtureT(next, wall, next.t, scene.room.height) } : next
+              }),
+            }
+          }, rec),
+
+        setWallFinish: (key) => {
+          if (get().scene.surfaces.wallFinish === key) return
+          mutate((scene) => ({ ...scene, surfaces: { ...scene.surfaces, wallFinish: key } }))
+        },
+
+        setWallFinishOverride: (wall, key) =>
+          mutate((scene) => {
+            const finishOverrides = { ...scene.surfaces.finishOverrides }
+            if (key === null) delete finishOverrides[wall]
+            else finishOverrides[wall] = key
+            return { ...scene, surfaces: { ...scene.surfaces, finishOverrides } }
+          }),
 
         nudge: (dx, dz) => {
           const { selection, scene } = get()
@@ -565,6 +869,21 @@ export const useBuilder = create<BuilderState>()(
             }), !repeat)
             return
           }
+          if (selection.kind === 'wall') {
+            // Arrow keys push the selected wall along its normal (or slide a
+            // partition), one grid step at a time.
+            const wall = findWall(buildWalls(scene.room), selection.id)
+            if (!wall) return
+            if (wall.interior) {
+              mutate((next) => movePartition(next, wall.id, dx, dz))
+              return
+            }
+            const outward = dx * wall.nx + dz * wall.nz
+            if (Math.abs(outward) < 1e-6) return
+            const next = pushWall(scene, wall, snap(outward), [nextId('w'), nextId('w')])
+            if (next) mutate(() => next)
+            return
+          }
           if (selection.kind === 'fixture') {
             mutate((next) => {
               const walls = buildWalls(next.room)
@@ -576,7 +895,7 @@ export const useBuilder = create<BuilderState>()(
                   if (!wall) return fixture
                   // Along-wall travel: whichever arrow points along this wall wins.
                   const along = dx * wall.dx + dz * wall.dz
-                  return { ...fixture, t: clampFixtureT(fixture.kind, wall, fixture.t + along) }
+                  return { ...fixture, t: clampFixtureT(fixture, wall, fixture.t + along, next.room.height) }
                 }),
               }
             })
@@ -585,8 +904,12 @@ export const useBuilder = create<BuilderState>()(
 
         removeSelected: () => {
           const { selection } = get()
-          // Walls are part of the room, not deletable objects.
-          if (!selection || selection.kind === 'wall') return
+          if (!selection) return
+          // Outside walls are part of the room; only partitions can go.
+          if (selection.kind === 'wall') {
+            get().removeWall(selection.id)
+            return
+          }
           mutate((scene) => ({
             ...scene,
             items: scene.items.filter((i) => selection.kind !== 'item' || i.id !== selection.id),
@@ -796,24 +1119,36 @@ function createSafeStorage<S>(): PersistStorage<S> {
 function place(item: Item, room: Room, magnet: boolean): Item {
   const entry = entryFor(item.catalogId)
   const size = sizeOf(item)
-  const walls = buildWalls(room)
   let { x, z, rotation } = item
 
-  if (magnet && entry.hugsWall) {
+  if (magnet && entry.hugsWall && entry.mount !== 'ceiling') {
+    const walls = buildWalls(room)
     const hit = nearestWall(walls, { x, z })
     if (hit.distance < WALL_MAGNET) {
       const wall = hit.wall
+      // Outward normal of the face the piece stands against. A partition has
+      // two faces: the one on the piece's side.
+      let nx = wall.nx
+      let nz = wall.nz
+      let face = 0
+      if (wall.interior) {
+        if (sideOf(wall, { x, z }) === -1) {
+          nx = -nx
+          nz = -nz
+        }
+        face = wall.thickness / 2
+      }
       // Face the inward normal: the back of the piece ends up on the wall.
-      rotation = Math.atan2(-wall.nx, -wall.nz)
+      rotation = Math.atan2(-nx, -nz)
       const t = clamp(hit.t, size.w / 2, Math.max(size.w / 2, wall.length - size.w / 2))
       const on = wallPoint(wall, t)
-      const back = size.d / 2 + 0.01
-      x = on.x - wall.nx * back
-      z = on.z - wall.nz * back
+      const back = size.d / 2 + 0.01 + face
+      x = on.x - nx * back
+      z = on.z - nz * back
     }
   }
 
-  // The whole footprint stays inside the room and out of the L notch.
+  // The whole footprint stays inside the room's outline.
   const inside = containPoint(x, z, size, rotation, room)
   return { ...item, rotation, x: inside.x, z: inside.z }
 }
@@ -827,8 +1162,12 @@ const FREE_GAP = 0.06
 function freeSpot(item: Item, scene: Scene): Item {
   const entry = entryFor(item.catalogId)
   if (entry.kind === 'rug') return item
+  const mount = entry.mount ?? 'floor'
   const others = scene.items
-    .filter((other) => other.id !== item.id && entryFor(other.catalogId).kind !== 'rug')
+    .filter((other) => {
+      const e = entryFor(other.catalogId)
+      return other.id !== item.id && e.kind !== 'rug' && (e.mount ?? 'floor') === mount
+    })
     .map((other) => itemBox(other, sizeOf(other)))
   const size = sizeOf(item)
   // A NEGATIVE slack: the new piece must stand clear of its neighbours by a
@@ -866,14 +1205,143 @@ function searchRings(item: Item, room: Room, clear: (candidate: Item) => boolean
 
 /** After the room changes shape, pull everything back inside it. */
 function reflow(scene: Scene, room: Room): Pick<Scene, 'items' | 'fixtures'> {
-  const walls = buildWalls(room)
   return {
     items: scene.items.map((item) => place(item, room, false)),
-    fixtures: scene.fixtures.map((fixture) => {
-      const wall = findWall(walls, fixture.wall) ?? walls[0]
-      return { ...fixture, wall: wall.id, t: clampFixtureT(fixture.kind, wall, fixture.t) }
-    }),
+    fixtures: refit(scene.fixtures, room),
   }
+}
+
+/** Fixtures re-clamped onto their walls; one whose wall is gone moves to the first. */
+function refit(fixtures: Fixture[], room: Room): Fixture[] {
+  const walls = buildWalls(room)
+  return fixtures.map((fixture) => {
+    const wall = findWall(walls, fixture.wall) ?? walls[0]
+    return { ...fixture, wall: wall.id, t: clampFixtureT(fixture, wall, fixture.t, room.height) }
+  })
+}
+
+/**
+ * An edited outline, applied: re-based so its box starts at (0, 0) (the
+ * furniture shifted by the same amount, so nothing slides), the room marked
+ * custom, everything re-fitted inside it.
+ */
+function withOutline(
+  scene: Scene,
+  corners: Corner[],
+  partitions: Partition[],
+  extra: Partial<Room> = {}
+): Scene {
+  const rebased = rebaseOutline(corners, partitions)
+  const { x: sx, z: sz } = rebased.shift
+  const patch = Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined))
+  const room = normaliseRoom({
+    ...scene.room,
+    ...patch,
+    shape: 'custom',
+    corners: rebased.corners,
+    partitions: rebased.partitions,
+  })
+  const items = sx || sz ? scene.items.map((i) => ({ ...i, x: i.x + sx, z: i.z + sz })) : scene.items
+  return { ...scene, room, ...reflow({ ...scene, items }, room) }
+}
+
+/** `base` with outline wall `wall` pushed `outward` metres, or null if invalid. */
+function pushWall(base: Scene, wall: Wall, outward: number, jogs: [string, string]): Scene | null {
+  if (Math.abs(outward) < 1e-9) return base
+  const moved = moveOutlineWall(cornersOf(base.room), wall.index, outward, jogs)
+  if (!moved) return null
+  const next = withOutline(base, moved, partitionsOf(base.room))
+  // A new return wall inherits the look of the wall it was pulled out of.
+  let surfaces = next.surfaces
+  for (const id of jogs) {
+    if (next.room.corners?.some((c) => c.id === id)) surfaces = copyWallLook(surfaces, wall.id, id)
+  }
+  return { ...next, surfaces }
+}
+
+function movePartition(scene: Scene, id: WallId, dx: number, dz: number): Scene {
+  const room = scene.room
+  const parts = partitionsOf(room).map((part) => {
+    if (part.id !== id) return part
+    // Kept inside the room's box, whole.
+    const minX = Math.min(part.a.x, part.b.x)
+    const maxX = Math.max(part.a.x, part.b.x)
+    const minZ = Math.min(part.a.z, part.b.z)
+    const maxZ = Math.max(part.a.z, part.b.z)
+    const mx = clamp(dx, -minX, room.width - maxX)
+    const mz = clamp(dz, -minZ, room.depth - maxZ)
+    return {
+      ...part,
+      a: { x: tidy(part.a.x + mx), z: tidy(part.a.z + mz) },
+      b: { x: tidy(part.b.x + mx), z: tidy(part.b.z + mz) },
+    }
+  })
+  return withOutline(scene, cornersOf(room), parts)
+}
+
+/** Width / depth typed into a custom room: the far half of the outline moves. */
+function stretchOutline(room: Room, patch: Partial<Room>): { corners: Corner[]; partitions: Partition[] } | null {
+  const dw = patch.width !== undefined ? clamp(snap(patch.width), 1, 24) - room.width : 0
+  const dd = patch.depth !== undefined ? clamp(snap(patch.depth), 1, 24) - room.depth : 0
+  if (!dw && !dd) return { corners: cornersOf(room), partitions: partitionsOf(room) }
+  const halfW = room.width / 2
+  const halfD = room.depth / 2
+  const shift = (p: Vec2): Vec2 => ({
+    x: tidy(p.x > halfW + 1e-6 ? p.x + dw : p.x),
+    z: tidy(p.z > halfD + 1e-6 ? p.z + dd : p.z),
+  })
+  const corners = cornersOf(room).map((c) => ({ ...c, ...shift(c) }))
+  // Shrinking can fold walls through each other; refuse rather than mangle.
+  const ok = corners.length >= 3 && moveOutlineCorner(corners, 0, corners[0]) !== null
+  if (!ok) return null
+  return {
+    corners,
+    partitions: partitionsOf(room).map((p) => ({ ...p, a: shift(p.a), b: shift(p.b) })),
+  }
+}
+
+/** The paint and finish of wall `from`, given to wall `to` as well. */
+function copyWallLook(surfaces: Surfaces, from: WallId, to: WallId): Surfaces {
+  const paint = surfaces.wallOverrides[from]
+  const finish = surfaces.finishOverrides?.[from]
+  if (!paint && !finish) return surfaces
+  return {
+    ...surfaces,
+    wallOverrides: paint ? { ...surfaces.wallOverrides, [to]: paint } : surfaces.wallOverrides,
+    finishOverrides: finish ? { ...surfaces.finishOverrides, [to]: finish } : surfaces.finishOverrides,
+  }
+}
+
+/**
+ * After walls were merged away, each fixture on a vanished wall is hung on
+ * whichever wall of the new outline passes nearest its old position.
+ */
+function reattach(before: Scene, after: Scene, goneIds: string[]): Fixture[] {
+  const oldWalls = buildWalls(before.room)
+  const newWalls = buildWalls(after.room).filter((w) => !w.interior)
+  const delta = rebaseDelta(before.room, after.room)
+  return refit(
+    after.fixtures.map((f) => {
+      const old = goneIds.includes(f.wall) ? findWall(oldWalls, f.wall) : undefined
+      if (!old) return f
+      // The outline may have been re-based: compare in the new coordinates.
+      const world = wallPoint(old, f.t)
+      const hit = nearestWall(newWalls, { x: world.x + delta.x, z: world.z + delta.z })
+      return { ...f, wall: hit.wall.id, t: hit.t }
+    }),
+    after.room
+  )
+}
+
+/** How far a shared corner moved between two outlines (the re-base shift). */
+function rebaseDelta(before: Room, after: Room): Vec2 {
+  const a = cornersOf(before)
+  const b = cornersOf(after)
+  for (const c of b) {
+    const old = a.find((o) => o.id === c.id)
+    if (old) return { x: c.x - old.x, z: c.z - old.z }
+  }
+  return { x: 0, z: 0 }
 }
 
 /** Ids of every piece that overlaps another. Recomputed from the item list. */
@@ -886,8 +1354,10 @@ export function findCollisions(items: Item[]): Set<string> {
   for (let i = 0; i < boxes.length; i += 1) {
     for (let j = i + 1; j < boxes.length; j += 1) {
       // A rug is meant to have furniture standing on it, and so is a plant in a
-      // corner beside a shelf — flat pieces never raise a collision.
+      // corner beside a shelf — flat pieces never raise a collision. Nor does a
+      // ceiling light over a table.
       if (boxes[i].entry.kind === 'rug' || boxes[j].entry.kind === 'rug') continue
+      if ((boxes[i].entry.mount ?? 'floor') !== (boxes[j].entry.mount ?? 'floor')) continue
       if (boxesOverlap(boxes[i].box, boxes[j].box)) {
         hits.add(boxes[i].item.id)
         hits.add(boxes[j].item.id)

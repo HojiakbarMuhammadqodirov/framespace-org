@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, createContext, useContext, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 
@@ -17,6 +17,7 @@ import { GlbModel, ModelBoundary } from './GlbBody'
 import { useKit } from './kit'
 import {
   fabric,
+  lacquer,
   leaf,
   rug,
   shade,
@@ -26,6 +27,8 @@ import {
   type Tier,
 } from '../furniture/materials'
 import { disposeMaterialDeep } from '../materials/maps'
+import { createHomeMats, disposeHomeMats, type HomeMats } from '../furniture/home/materials'
+import { HomeBody } from '../furniture/home/models'
 import {
   Armchair,
   Bed,
@@ -40,7 +43,7 @@ import {
   M,
   Sideboard,
   Sofa,
-  TableLamp,
+
   Wardrobe,
   useGeo,
 } from '../furniture/models'
@@ -82,9 +85,19 @@ const FINISH_ROLE: Record<PieceKind, FinishRole[]> = {
   nightstand: ['carcass'],
   sideTable: ['wood'],
   pouf: ['upholstery', 'cushion'],
+  // Cabinet fronts, a pendant's shade: whatever the home model takes `finish` for.
+  home: ['carcass'],
 }
 
+const CASE_GOODS = new Set<PieceKind>(['wardrobe', 'shelf', 'sideboard', 'tvStand', 'nightstand'])
+
 function makeFinish(kind: PieceKind, color: string, tier: Tier): THREE.MeshStandardMaterial {
+  // Cabinet fronts and lamp shades are painted, not oiled timber.
+  // Painted where the colour is a paint; oak and walnut stay timber.
+  if (kind === 'home') {
+    const timber = color === MATERIAL_HEX.oak || color === MATERIAL_HEX.walnut
+    return timber ? wood(color, tier, [3, 3]) : lacquer(color, tier)
+  }
   switch (FINISH_ROLE[kind][0]) {
     case 'upholstery':
       return fabric(color, tier, 5)
@@ -95,7 +108,8 @@ function makeFinish(kind: PieceKind, color: string, tier: Tier): THREE.MeshStand
     case 'leaf':
       return leaf(color)
     default:
-      return wood(color, tier)
+      // Case goods show many boards: tile the grain so a 2 m door is not one stripe.
+      return wood(color, tier, CASE_GOODS.has(kind) ? [3, 3] : [2, 1])
   }
 }
 
@@ -181,12 +195,12 @@ function SideTable({ m, size }: { m: FurnitureMats; size: ItemSize }) {
 
 function Pouf({ m, size }: { m: FurnitureMats; size: ItemSize }) {
   const geo = useGeo()
-  const r = Math.min(size.w, size.d, size.h) * 0.42
+  const r = Math.min(0.06, size.h * 0.18)
   return (
     <group>
-      <M g={geo.block(size.w, size.h - 0.02, size.d, r, 0.03)} m={m.upholstery} p={[0, (size.h - 0.02) / 2 + 0.02, 0]} />
-      {/* A seam band: without it the pouf reads as a pebble. */}
-      <M g={geo.block(size.w + 0.006, 0.012, size.d + 0.006, r)} m={m.cushion} p={[0, size.h * 0.5, 0]} cast={false} />
+      <M g={geo.block(size.w, size.h - 0.02, size.d, r, 0.012)} m={m.upholstery} p={[0, (size.h - 0.02) / 2 + 0.02, 0]} />
+      {/* A piped seam just under the top edge. */}
+      <M g={geo.block(size.w + 0.004, 0.01, size.d + 0.004, r)} m={m.cushion} p={[0, size.h - 0.04, 0]} cast={false} />
     </group>
   )
 }
@@ -204,24 +218,44 @@ function TvStand({ m, size }: { m: FurnitureMats; size: ItemSize }) {
       <Sideboard m={m} w={size.w} d={size.d} h={standH} legH={0.1} decor={false} />
       <M g={geo.block(tvW * 0.34, 0.012, size.d * 0.42, 0.004)} m={m.metal} p={[0, standH + 0.006, 0]} />
       <M g={geo.block(0.05, 0.05, 0.03, 0.004)} m={m.metal} p={[0, standH + 0.03, -0.01]} />
-      <M g={geo.block(tvW, screenH, 0.028, 0.006)} m={m.metal} p={[0, standH + 0.05 + screenH / 2, 0]} />
+      <M g={geo.block(tvW, screenH, 0.028, 0.006)} m={mats.screen} p={[0, standH + 0.05 + screenH / 2, 0]} />
       <M g={geo.block(tvW - 0.016, screenH - 0.016, 0.004, 0.002)} m={mats.screen} p={[0, standH + 0.05 + screenH / 2, 0.015]} cast={false} />
     </group>
   )
 }
 
 function Nightstand({ m, size }: { m: FurnitureMats; size: ItemSize }) {
+  // No lamp on top: it would stand outside the piece's box and its price.
+  return <Sideboard m={m} w={size.w} d={size.d} h={size.h} legH={0.12} decor={false} />
+}
+
+/** One bathroom / kitchen / lighting material set per scene (see Furniture). */
+export const HomeMatsContext = createContext<HomeMats | null>(null)
+
+/** A bathroom, kitchen or ceiling-light piece (src/three/furniture/home). */
+function HomePiece({ entry, size, m }: { entry: CatalogEntry; size: ItemSize; m: FurnitureMats }) {
+  const mats = useContext(HomeMatsContext)
+  const { tier } = useKit()
+  const rig = useLightingRig()
+  if (!mats || !entry.home) return null
   return (
-    <group>
-      <Sideboard m={m} w={size.w} d={size.d} h={size.h} legH={0.12} decor={false} />
-      <TableLamp m={m} p={[0, size.h, 0]} />
-    </group>
+    <HomeBody
+      kind={entry.home}
+      variant={entry.variant ?? ''}
+      size={size}
+      finish={m.carcass}
+      mats={mats}
+      lit={entry.emits ? rig.lamps : 0}
+      tier={tier}
+    />
   )
 }
 
-function Body({ entry, size, m }: { entry: CatalogEntry; size: ItemSize; m: FurnitureMats }) {
+export function Body({ entry, size, m }: { entry: CatalogEntry; size: ItemSize; m: FurnitureMats }) {
   const { w, d, h } = size
   switch (entry.kind) {
+    case 'home':
+      return <HomePiece entry={entry} size={size} m={m} />
     case 'sofa':
       return <Sofa m={m} w={w} d={d} h={h} seats={w < 1.85 ? 2 : 3} />
     case 'armchair':
@@ -241,7 +275,8 @@ function Body({ entry, size, m }: { entry: CatalogEntry; size: ItemSize; m: Furn
     case 'shelf':
       return <Bookshelf m={m} w={w} d={d} h={h} />
     case 'sideboard':
-      return <Sideboard m={m} w={w} d={d} h={h} />
+      // Decor only on the code-built piece; a real model's stand-in stays bare.
+      return <Sideboard m={m} w={w} d={d} h={h} decor={!entry.model} />
     case 'rug':
       return <Rug m={m} w={w} d={d} fringe={false} />
     case 'floorLamp':
@@ -255,7 +290,7 @@ function Body({ entry, size, m }: { entry: CatalogEntry; size: ItemSize; m: Furn
     case 'pouf':
       return <Pouf m={m} size={size} />
     default:
-      return <Plant m={m} h={h} w={w} kind={entry.variant === 'palm' ? 'palm' : 'fiddle'} />
+      return <Plant m={m} h={h} w={w} kind={entry.variant === 'palm' ? 'palm' : entry.variant === 'bush' ? 'bush' : 'fiddle'} />
   }
 }
 
@@ -288,8 +323,10 @@ function RotateHandle({ item, depth }: { item: Item; depth: number }) {
 /** Decoration (shade, outlines) must never take a press meant for the piece. */
 const noRaycast = () => null
 
-function Piece({ item, colliding }: { item: Item; colliding: boolean }) {
+function Piece({ item, colliding, light }: { item: Item; colliding: boolean; light: boolean }) {
   const { geo, mats, fmats, tier } = useKit()
+  const roomHeight = useBuilder((s) => s.scene.room.height)
+  const rig = useLightingRig()
   const entry = entryFor(item.catalogId)
   const size = useMemo(() => sizeOf(item), [item])
   const material = useFinish(item, entry.kind)
@@ -314,9 +351,11 @@ function Piece({ item, colliding }: { item: Item; colliding: boolean }) {
   }
 
   const body = <Body entry={entry} size={size} m={m} />
+  // A ceiling piece hangs: its box's top touches the ceiling.
+  const lift = entry.mount === 'ceiling' ? Math.max(0, roomHeight - size.h) : 0
 
   return (
-    <group position={[item.x, 0, item.z]} rotation={[0, item.rotation, 0]} onPointerDown={onDown}>
+    <group position={[item.x, lift, item.z]} rotation={[0, item.rotation, 0]} onPointerDown={onDown}>
       {entry.model && tier === 'high' ? (
         // The code-built body shows until the model has streamed in, and stays
         // for good if it never does.
@@ -332,9 +371,20 @@ function Piece({ item, colliding }: { item: Item; colliding: boolean }) {
       ) : (
         body
       )}
+      {light && rig.lamps > 0.02 && (
+        // Real light from a ceiling lamp, just under its shade. No shadow map:
+        // a dozen shadow-casting point lights would sink a phone.
+        <pointLight
+          position={[0, entry.mount === 'ceiling' ? Math.min(0.12, size.h * 0.3) : size.h * 0.85, 0]}
+          color="#ffd6a8"
+          intensity={1 + rig.lamps * 5}
+          distance={6}
+          decay={2}
+        />
+      )}
       {/* Grounding: without a pool of shade underneath, furniture hovers. It
           sits just above rug height so pieces ground on a rug as well. */}
-      {entry.kind !== 'rug' && (
+      {entry.kind !== 'rug' && entry.mount !== 'ceiling' && (
         <mesh
           geometry={geo.plane}
           material={mats.contact}
@@ -358,19 +408,36 @@ function Piece({ item, colliding }: { item: Item; colliding: boolean }) {
           scale={[size.w + 0.04, size.h + 0.02, size.d + 0.04]}
         />
       )}
-      {selected && <RotateHandle item={item} depth={size.d} />}
+      {selected && (
+        // On the floor even for a hanging lamp, where the plan can reach it.
+        <group position={[0, -lift, 0]}>
+          <RotateHandle item={item} depth={size.d} />
+        </group>
+      )}
     </group>
   )
 }
 
+/** At most this many ceiling lamps cast real light; the rest just glow. */
+const MAX_CEILING_LIGHTS = 6
+
 export function Furniture({ collisions }: { collisions: Set<string> }) {
   const items = useBuilder((s) => s.scene.items)
+  const tier = useBuilder((s) => s.quality)
+  const homeMats = useMemo(() => createHomeMats(tier), [tier])
+  useEffect(() => () => disposeHomeMats(homeMats), [homeMats])
+  let lights = 0
   return (
-    <group>
-      {items.map((item) => (
-        <Piece key={item.id} item={item} colliding={collisions.has(item.id)} />
-      ))}
-    </group>
+    <HomeMatsContext.Provider value={homeMats}>
+      <group>
+        {items.map((item) => {
+          const entry = entryFor(item.catalogId)
+          // Ceiling lamps, and modelled floor lamps (the code-built one lights itself).
+          const light = Boolean(entry.emits && (entry.mount === 'ceiling' || entry.model) && lights++ < MAX_CEILING_LIGHTS)
+          return <Piece key={item.id} item={item} colliding={collisions.has(item.id)} light={light} />
+        })}
+      </group>
+    </HomeMatsContext.Provider>
   )
 }
 

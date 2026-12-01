@@ -111,8 +111,10 @@ export function Sofa({ m, w = 2.2, d = 0.92, h = 0.82, legH = 0.14, seats, pillo
   const armW = lounge ? Math.min(0.12, w * 0.15) : THREE.MathUtils.clamp(w * 0.08, 0.13, 0.2)
   const armTop = Math.min(h - 0.12, legH + 0.48)
   const backD = lounge ? 0.16 : 0.2
-  const baseH = 0.19
-  const seatH = 0.17
+  // Seat tops land at real heights: ~0.46 m on a sofa, ~0.45 m on a lounge
+  // chair (whose legs are taller and frame thinner). 0.50+ reads as a bench.
+  const baseH = lounge ? 0.1 : 0.15
+  const seatH = lounge ? 0.15 : 0.17
   const seatY = legH + baseH
   const seatTop = seatY + seatH
   const seatW = (w - armW * 2) / n
@@ -189,6 +191,43 @@ export function Armchair({ m, w = 0.84, d = 0.84, h = 0.8 }: { m: FurnitureMats;
 }
 
 export function DiningChair({ m, w = 0.46, d = 0.5, h = 0.88 }: { m: FurnitureMats; w?: number; d?: number; h?: number }) {
+  // Under 0.8 m a seat with a back is not a dining chair any more: the only
+  // chairs that short are stools, whose seat IS the top of the piece.
+  if (h < 0.8) return <Stool m={m} w={w} d={d} h={h} />
+  return <BackChair m={m} w={w} d={d} h={h} />
+}
+
+/** A round-seated counter/bar stool: splayed legs, a foot ring, no back. */
+function Stool({ m, w, d, h }: { m: FurnitureMats; w: number; d: number; h: number }) {
+  const geo = useGeo()
+  const r = Math.min(w, d) / 2 - 0.01
+  const seatT = 0.045
+  const legH = h - seatT - 0.01
+  const spread = r * 0.62
+  const ringY = Math.min(0.3, legH * 0.38)
+  // The legs splay outward, so the foot ring sits a little wider than the seat joints.
+  const ringR = spread + Math.SQRT2 * Math.sin(0.08) * (legH - ringY)
+  return (
+    <group>
+      <TaperedLegs
+        m={m.wood}
+        h={legH}
+        x={spread * Math.SQRT1_2}
+        z={spread * Math.SQRT1_2}
+        rTop={0.017}
+        rBottom={0.014}
+        splay={0.08}
+      />
+      <M g={geo.torus(ringR, 0.009)} m={m.metal} p={[0, ringY, 0]} r={[Math.PI / 2, 0, 0]} />
+      {/* Apron ring under the seat ties the legs together. */}
+      <M g={geo.cyl(r * 0.72, r * 0.72, 0.03, true)} m={m.wood} p={[0, legH - 0.02, 0]} />
+      <M g={geo.cyl(r, r * 0.96, seatT)} m={m.wood} p={[0, h - seatT / 2 - 0.012, 0]} />
+      <M g={geo.cyl(r * 0.94, r * 0.97, 0.024)} m={m.cushion} p={[0, h - 0.012, 0]} />
+    </group>
+  )
+}
+
+function BackChair({ m, w, d, h }: { m: FurnitureMats; w: number; d: number; h: number }) {
   const geo = useGeo()
   const seatY = 0.45
   const legH = seatY - 0.03
@@ -371,57 +410,72 @@ export function Desk({ m, w = 1.4, d = 0.7, h = 0.75 }: { m: FurnitureMats; w?: 
 
 export function Bed({ m, w = 1.6, d = 2.0, h = 0.55 }: { m: FurnitureMats; w?: number; d?: number; h?: number }) {
   const geo = useGeo()
-  const hbD = 0.1
+  // `h` reads two ways. Below 0.85 m it is the height of the made bed (the
+  // top of the mattress) and the headboard rises above it; from 0.85 m up it
+  // is the whole bed to the top of the headboard (a real bounding box), and
+  // the mattress sits at an ordinary 0.5 m. Either way nothing is absurd: a
+  // 1.5 m tall four-poster no longer puts its mattress at chest height.
+  const tall = h >= 0.85
+  const mattTop = tall ? 0.52 : Math.max(0.4, h - 0.02)
+  const hbTop = tall ? h : Math.max(1.05, h + 0.55)
+  const hbD = 0.08
   // The headboard is part of the footprint, so the bed body is d - hbD long.
   const bd = d - hbD
   const bz = hbD / 2
-  const bw = w - 0.06
-  const baseTop = Math.max(0.26, h - 0.24)
+  const bw = w - 0.02
   const mattH = 0.22
-  const mattTop = baseTop + mattH
+  const baseTop = mattTop - mattH + 0.02
+  // A mattress fills its frame: 3 cm of upholstered rail each side, not 6.
+  const mattW = bw - 0.06
+  const mattD = bd - 0.05
+  const double = w >= 1.2
+  const pillowW = double ? Math.min(0.7, (mattW - 0.12) / 2) : Math.min(0.7, mattW - 0.2)
   const channels = Math.max(4, Math.round(w / 0.2))
   const chW = w / channels
-  const hbTop = Math.max(1.05, h + 0.55)
+  const duvetD = mattD * 0.7
   return (
     <group>
       {/* Recessed plinth makes the bed float. */}
-      <M g={geo.block(bw - 0.16, 0.05, bd - 0.16, 0.004)} m={m.metal} p={[0, 0.025, bz]} cast={false} />
-      <M g={geo.block(bw, baseTop - 0.05, bd, 0.035)} m={m.upholstery} p={[0, 0.05 + (baseTop - 0.05) / 2, bz]} />
-      <M g={geo.block(bw - 0.06, mattH, bd - 0.06, 0.06, 0.012)} m={m.linen} p={[0, baseTop + mattH / 2, bz]} />
-      {/* Duvet with a fold-back at the head. */}
+      <M g={geo.block(bw - 0.16, 0.06, bd - 0.16, 0.004)} m={m.metal} p={[0, 0.03, bz]} cast={false} />
+      <M g={geo.block(bw, baseTop - 0.06, bd, 0.03)} m={m.upholstery} p={[0, 0.06 + (baseTop - 0.06) / 2, bz]} />
+      {/* Mattress with a piped edge band. */}
+      <M g={geo.block(mattW, mattH, mattD, 0.05, 0.01)} m={m.linen} p={[0, baseTop + mattH / 2 - 0.02, bz]} />
+      {/* Fitted duvet: drapes a few cm over the sides and the foot. */}
       <M
-        g={geo.block(bw - 0.02, 0.07, bd * 0.68, 0.035, 0.018)}
+        g={geo.block(mattW + 0.04, 0.06, duvetD, 0.03, 0.016)}
         m={m.linen}
-        p={[0, mattTop + 0.025, d / 2 - (bd * 0.68) / 2 - 0.01]}
+        p={[0, mattTop + 0.02, bz + bd / 2 - duvetD / 2 - 0.015]}
       />
+      <M g={geo.block(mattW + 0.05, 0.16, 0.03, 0.012)} m={m.linen} p={[0, mattTop - 0.05, bz + bd / 2 - 0.022]} />
+      {/* Fold-back at the head of the duvet. */}
       <M
-        g={geo.block(bw - 0.01, 0.08, 0.2, 0.04, 0.01)}
+        g={geo.block(mattW + 0.05, 0.075, 0.2, 0.035, 0.01)}
         m={m.linen}
-        p={[0, mattTop + 0.045, d / 2 - bd * 0.68 + 0.09]}
+        p={[0, mattTop + 0.04, bz + bd / 2 - duvetD + 0.09]}
       />
       {/* Throw across the foot. */}
-      <M g={geo.block(bw, 0.028, 0.46, 0.013, 0.004)} m={m.accent} p={[0, mattTop + 0.075, d / 2 - 0.3]} />
+      <M g={geo.block(mattW + 0.06, 0.024, 0.46, 0.011, 0.004)} m={m.accent} p={[0, mattTop + 0.06, bz + bd / 2 - 0.3]} />
       {/* Sleeping pillows propped on the headboard, accent cushion in front. */}
-      {[-1, 1].map((s) => (
+      {(double ? [-1, 1] : [0]).map((s) => (
         <M
           key={s}
-          g={geo.block(Math.min(0.66, w * 0.42), 0.42, 0.15, 0.065, 0.045, 'z')}
+          g={geo.block(pillowW, 0.4, 0.14, 0.065, 0.045, 'z')}
           m={m.pillow}
-          p={[s * w * 0.23, mattTop + 0.19, -d / 2 + hbD + 0.13]}
+          p={[s * (pillowW / 2 + 0.03), mattTop + 0.17, -d / 2 + hbD + 0.12]}
           r={[-0.32, 0, 0]}
         />
       ))}
       <M
-        g={geo.block(0.42, 0.3, 0.12, 0.05, 0.035, 'z')}
+        g={geo.block(Math.min(0.42, mattW * 0.45), 0.3, 0.12, 0.05, 0.035, 'z')}
         m={m.accent}
-        p={[w * 0.08, mattTop + 0.15, -d / 2 + hbD + 0.32]}
-        r={[-0.25, -0.12, 0.04]}
+        p={[double ? w * 0.08 : 0, mattTop + 0.13, -d / 2 + hbD + 0.31]}
+        r={[-0.25, double ? -0.12 : 0, double ? 0.04 : 0]}
       />
       {/* Channel-tufted headboard. */}
       {Array.from({ length: channels }, (_, i) => (
         <M
           key={`c${i}`}
-          g={geo.block(chW - 0.006, hbTop - 0.2, hbD, Math.min(0.045, chW * 0.45))}
+          g={geo.block(chW - 0.006, hbTop - 0.2, hbD, Math.min(0.04, chW * 0.45))}
           m={m.upholstery}
           p={[-w / 2 + chW * (i + 0.5), 0.2 + (hbTop - 0.2) / 2, -d / 2 + hbD / 2]}
         />
@@ -739,7 +793,52 @@ export function Plant({
       {kind === 'fiddle' && (
         <M g={geo.leg(0.008, 0.014, crown * 0.75)} m={m.wood} p={[0, potH * 0.9 + crown * 0.375, 0]} />
       )}
-      <M g={geo.foliage(kind)} m={m.leaf} p={[0, potH * 0.88, 0]} s={[crown * (w / 0.55) * 0.95, crown, crown * (w / 0.55) * 0.95]} />
+      {kind === 'palm' ? (
+        <PalmStems m={m} y={potH * 0.88} crown={crown} w={w} />
+      ) : (
+        <M g={geo.foliage(kind)} m={m.leaf} p={[0, potH * 0.88, 0]} s={[crown * (w / 0.55) * 0.95, crown, crown * (w / 0.55) * 0.95]} />
+      )}
+    </group>
+  )
+}
+
+/**
+ * An indoor (areca / kentia) palm: a clump of slender canes rising out of the
+ * pot, each carrying a small crown of arching fronds. One wide crown straight
+ * off the soil reads as an agave at twice the footprint; canes give the palm
+ * its height and keep the fronds inside the catalogue box.
+ */
+function PalmStems({ m, y, crown, w }: { m: FurnitureMats; y: number; crown: number; w: number }) {
+  const geo = useGeo()
+  // A frond crown at scale 1 reaches ~0.7 m from its cane; fit it to the footprint.
+  // Fronds may overhang the pot's footprint a little, as real ones do.
+  const reach = Math.max(0.2, w * 0.66)
+  const canes: Array<{ a: number; tilt: number; len: number; s: number }> = [
+    { a: 0.3, tilt: 0.1, len: 0.72, s: 1 },
+    { a: 2.4, tilt: 0.24, len: 0.58, s: 0.85 },
+    { a: 4.3, tilt: 0.22, len: 0.48, s: 0.8 },
+    { a: 1.4, tilt: 0.3, len: 0.36, s: 0.7 },
+    { a: 5.4, tilt: 0.32, len: 0.26, s: 0.6 },
+  ]
+  return (
+    <group position={[0, y, 0]}>
+      {canes.map((c) => {
+        const len = crown * c.len
+        const k = (reach / 0.7) * c.s
+        return (
+          <group key={c.a} rotation={[0, c.a, 0]}>
+            <group rotation={[c.tilt, 0, 0]}>
+              <M g={geo.leg(0.006, 0.011, len)} m={m.wood} p={[0, len / 2, 0]} />
+              <M
+                g={geo.foliage('palm')}
+                m={m.leaf}
+                p={[0, len - 0.12 * k, 0]}
+                s={[k, Math.max(k, (crown - len) * 0.9), k]}
+              />
+            </group>
+          </group>
+        )
+      })}
     </group>
   )
 }

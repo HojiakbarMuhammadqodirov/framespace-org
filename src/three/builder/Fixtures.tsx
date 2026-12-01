@@ -1,24 +1,27 @@
-import { Fragment, useEffect, useMemo } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { Instance, Instances } from '@react-three/drei'
-import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 
-import { FIXTURE_SIZE, findWall, wallPoint } from '@/features/room-builder/geometry'
+import { FIXTURE_TYPES, finishOf, fixtureDims, fixtureModel, variantOf } from '@/features/room-builder/fixtures'
+import { findWall, wallPoint } from '@/features/room-builder/geometry'
 import { useBuilder } from '@/features/room-builder/store'
 import type { Fixture, Wall } from '@/features/room-builder/types'
 import { armDrag } from './dragIntent'
 import { useLightingRig } from './Daylight'
+import { createFixtureMats, disposeFixtureMats, FixtureModel } from './fixtures/models'
+import { GlbModel, ModelBoundary } from './GlbBody'
 import { useKit } from './kit'
+import { wallHidden } from './RoomShell'
 
 /**
- * Windows, doors, radiators and sockets.
+ * Everything hung on or set into a wall: windows, doors and passages (the
+ * wall itself cuts their hole — RoomShell), radiators, sockets and switches,
+ * sconces, mirrors, a television.
  *
- * Openings are drawn as inset panels on the inner face rather than cut out of
- * the wall: a real hole needs CSG per edit, which on a wall drag is a rebuild
- * every pointer move. The daylight rig is aimed through the window anyway, so
- * the room lights the same way it would with a hole in it.
- *
- * Sockets are instanced — they are the one fixture people place a dozen of.
+ * Each fixture is drawn in its wall's frame: origin on the wall's inner face
+ * at the bottom-centre of the unit, +X along the wall, +Z into the room. The
+ * models live in ./fixtures; this file places them, hides them with their
+ * wall, lights the sconces and makes them draggable.
  */
 
 interface Placed {
@@ -26,34 +29,34 @@ interface Placed {
   wall: Wall
   x: number
   z: number
-  y: number
   w: number
   h: number
+  sill: number
 }
 
 function usePlacedFixtures(walls: Wall[]): Placed[] {
   const fixtures = useBuilder((s) => s.scene.fixtures)
+  const height = useBuilder((s) => s.scene.room.height)
   return useMemo(
     () =>
       fixtures.flatMap((fixture) => {
         const wall = findWall(walls, fixture.wall)
         if (!wall) return []
-        const size = FIXTURE_SIZE[fixture.kind]
+        const dims = fixtureDims(fixture, height, wall.length)
         const at = wallPoint(wall, fixture.t)
+        // A partition's face is half its thickness off its line.
+        const face = wall.interior ? wall.thickness / 2 : 0
         return [
           {
             fixture,
             wall,
-            // 1 cm proud of the inner face, so it never z-fights the wall.
-            x: at.x - wall.nx * 0.01,
-            z: at.z - wall.nz * 0.01,
-            y: size.sill + size.h / 2,
-            w: size.w,
-            h: size.h,
+            x: at.x - wall.nx * face,
+            z: at.z - wall.nz * face,
+            ...dims,
           },
         ]
       }),
-    [fixtures, walls]
+    [fixtures, walls, height]
   )
 }
 
@@ -66,94 +69,84 @@ function onGrab(id: string) {
   }
 }
 
-function Outline({ p }: { p: Placed }) {
-  const { geo, mats } = useKit()
-  return (
-    <lineSegments
-      // Not a pointer target: see the note on the furniture outline.
-      raycast={() => null}
-      geometry={geo.edges}
-      material={mats.select}
-      position={[p.x, p.y, p.z]}
-      rotation={[0, p.wall.angle, 0]}
-      scale={[p.w + 0.1, p.h + 0.1, 0.14]}
+const noRaycast = () => null
+
+/** At most this many sconces cast real light; the rest just glow. */
+const MAX_LIGHTS = 6
+
+type FixtureMats = ReturnType<typeof createFixtureMats>
+
+function Unit({ p, lightIndex, fmats }: { p: Placed; lightIndex: number; fmats: FixtureMats }) {
+  const { geo, mats, tier } = useKit()
+  const rig = useLightingRig()
+  const selected = useBuilder((s) => s.selection?.kind === 'fixture' && s.selection.id === p.fixture.id)
+  const group = useRef<THREE.Group>(null)
+  const { fixture, wall } = p
+  const type = FIXTURE_TYPES[fixture.kind]
+
+  useFrame(() => {
+    if (group.current) group.current.visible = !wallHidden.has(wall.id)
+  })
+
+  const lit = type.emits ? rig.lamps : 0
+  const depth = type.cuts ? wall.thickness : 0.12
+  const glb = fixtureModel(fixture)
+  // Wall art has no code-built model of its own: a framed mirror stands in.
+  const stand = (
+    <FixtureModel
+      kind={fixture.kind === 'art' ? 'mirror' : fixture.kind}
+      variant={fixture.kind === 'art' ? 'rect' : variantOf(fixture)}
+      w={p.w}
+      h={p.h}
+      wallT={wall.thickness}
+      finish={fixture.kind === 'art' ? 'oak' : finishOf(fixture)}
+      mats={fmats}
+      glass={tier === 'high' ? mats.glassMask : mats.glass}
+      lit={lit}
+      tier={tier}
     />
   )
-}
 
-function WindowUnit({ p }: { p: Placed }) {
-  const { geo, mats, tier } = useKit()
-  const frame = 0.06
-  const bar = 0.035
-  const w = p.w + frame * 2
-  const h = p.h + frame * 2
   return (
-    <group position={[p.x, p.y, p.z]} rotation={[0, p.wall.angle, 0]} onPointerDown={onGrab(p.fixture.id)}>
-      {/* Reveal: four members, not a solid board — sunlight comes through the
-          middle, and the frame throws its shadow into the sunlit patch. */}
-      <mesh geometry={geo.box} material={mats.trim} position={[0, (h - frame) / 2, 0]} scale={[w, frame, 0.07]} castShadow />
-      <mesh geometry={geo.box} material={mats.trim} position={[0, -(h - frame) / 2, 0]} scale={[w, frame, 0.07]} castShadow />
-      <mesh geometry={geo.box} material={mats.trim} position={[-(w - frame) / 2, 0, 0]} scale={[frame, p.h, 0.07]} castShadow />
-      <mesh geometry={geo.box} material={mats.trim} position={[(w - frame) / 2, 0, 0]} scale={[frame, p.h, 0.07]} castShadow />
-      <mesh
-        geometry={geo.plane}
-        material={tier === 'high' ? mats.glassMask : mats.glass}
-        position={[0, 0, 0.037]}
-        scale={[p.w, p.h, 1]}
-        renderOrder={tier === 'high' ? 1 : 0}
-      />
-      {/* Two casements and a transom: a window, not a hole. */}
-      <mesh geometry={geo.box} material={mats.trim} position={[0, 0, 0.05]} scale={[bar, p.h, 0.03]} castShadow />
-      <mesh geometry={geo.box} material={mats.trim} position={[0, p.h * 0.22, 0.05]} scale={[p.w, bar * 0.8, 0.03]} castShadow />
-      {/* Sill board. */}
-      <mesh
-        geometry={geo.box}
-        material={mats.trim}
-        position={[0, -p.h / 2 - frame + 0.012, 0.085]}
-        scale={[p.w + frame * 2 + 0.08, 0.035, 0.17]}
-        castShadow
-        receiveShadow
-      />
-    </group>
-  )
-}
-
-function DoorUnit({ p }: { p: Placed }) {
-  const { geo, mats } = useKit()
-  const panelW = p.w - 0.3
-  return (
-    <group position={[p.x, p.y, p.z]} rotation={[0, p.wall.angle, 0]} onPointerDown={onGrab(p.fixture.id)}>
-      {/* Architrave. */}
-      <mesh geometry={geo.box} material={mats.trim} scale={[p.w + 0.16, p.h + 0.08, 0.05]} castShadow />
-      <mesh geometry={geo.box} material={mats.door} position={[0, -0.005, 0.036]} scale={[p.w, p.h - 0.01, 0.04]} />
-      {/* Two recessed panels, read as shadow lines on the leaf. */}
-      <mesh geometry={geo.box} material={mats.doorPanel} position={[0, p.h * 0.2, 0.054]} scale={[panelW, p.h * 0.44, 0.006]} />
-      <mesh geometry={geo.box} material={mats.doorPanel} position={[0, -p.h * 0.26, 0.054]} scale={[panelW, p.h * 0.34, 0.006]} />
-      {/* Lever handle on its rose. */}
-      <mesh
-        geometry={geo.cyl}
-        material={mats.metal}
-        position={[p.w / 2 - 0.09, -0.03, 0.064]}
-        rotation={[Math.PI / 2, 0, 0]}
-        scale={[0.05, 0.012, 0.05]}
-      />
-      <mesh geometry={geo.box} material={mats.metal} position={[p.w / 2 - 0.14, -0.03, 0.095]} scale={[0.12, 0.018, 0.018]} />
-      <mesh geometry={geo.box} material={mats.metal} position={[p.w / 2 - 0.09, -0.03, 0.08]} scale={[0.018, 0.018, 0.04]} />
-    </group>
-  )
-}
-
-function RadiatorUnit({ p }: { p: Placed }) {
-  const { geo, mats } = useKit()
-  return (
-    <group position={[p.x, p.y, p.z]} rotation={[0, p.wall.angle, 0]} onPointerDown={onGrab(p.fixture.id)}>
-      <mesh geometry={geo.box} material={mats.radiator} scale={[p.w, p.h, 0.09]} castShadow />
-      <mesh
-        geometry={geo.box}
-        material={mats.metal}
-        position={[0, -p.h / 2 - 0.04, 0.02]}
-        scale={[p.w * 0.9, 0.03, 0.03]}
-      />
+    <group
+      ref={group}
+      position={[p.x, p.sill, p.z]}
+      rotation={[0, wall.angle, 0]}
+      onPointerDown={onGrab(fixture.id)}
+    >
+      <group scale={[fixture.flip ? -1 : 1, 1, 1]}>
+        {glb && tier === 'high' ? (
+          // The modelled sconce / picture; the code-built one while it loads.
+          <ModelBoundary fallback={stand}>
+            <Suspense fallback={stand}>
+              <group position={[0, 0, glb.depth / 2]}>
+                <GlbModel name={glb.model} size={{ w: p.w, h: p.h, d: glb.depth }} tint={null} />
+              </group>
+            </Suspense>
+          </ModelBoundary>
+        ) : (
+          stand
+        )}
+      </group>
+      {lit > 0.02 && lightIndex < MAX_LIGHTS && (
+        <pointLight
+          position={[0, p.h * 0.6, 0.18]}
+          color="#ffd2a1"
+          intensity={0.6 + lit * 2.2}
+          distance={4.5}
+          decay={2}
+        />
+      )}
+      {selected && (
+        <lineSegments
+          // Not a pointer target: see the note on the furniture outline.
+          raycast={noRaycast}
+          geometry={geo.edges}
+          material={mats.select}
+          position={[0, p.h / 2, type.cuts ? -depth / 2 + 0.04 : 0.06]}
+          scale={[p.w + 0.12, p.h + 0.12, type.cuts ? depth + 0.1 : 0.14]}
+        />
+      )}
     </group>
   )
 }
@@ -161,9 +154,10 @@ function RadiatorUnit({ p }: { p: Placed }) {
 const WHITE = new THREE.Color('#ffffff')
 
 export function Fixtures({ walls }: { walls: Wall[] }) {
-  const { geo, mats } = useKit()
+  const { mats, tier } = useKit()
+  const fmats = useMemo(() => createFixtureMats(tier), [tier])
+  useEffect(() => () => disposeFixtureMats(fmats), [fmats])
   const placed = usePlacedFixtures(walls)
-  const selection = useBuilder((s) => s.selection)
   const rig = useLightingRig()
   const invalidate = useThree((state) => state.invalidate)
 
@@ -173,38 +167,13 @@ export function Fixtures({ walls }: { walls: Wall[] }) {
     invalidate()
   }, [mats, rig, invalidate])
 
-  const sockets = placed.filter((p) => p.fixture.kind === 'socket')
-  const rest = placed.filter((p) => p.fixture.kind !== 'socket')
-
+  let lights = 0
   return (
     <group>
-      {rest.map((p) => (
-        <Fragment key={p.fixture.id}>
-          {p.fixture.kind === 'window' && <WindowUnit p={p} />}
-          {p.fixture.kind === 'door' && <DoorUnit p={p} />}
-          {p.fixture.kind === 'radiator' && <RadiatorUnit p={p} />}
-          {selection?.kind === 'fixture' && selection.id === p.fixture.id && <Outline p={p} />}
-        </Fragment>
-      ))}
-
-      {sockets.length > 0 && (
-        <Instances geometry={geo.box} material={mats.socket} limit={64}>
-          {sockets.map((p) => (
-            <Instance
-              key={p.fixture.id}
-              position={[p.x, p.y, p.z]}
-              rotation={[0, p.wall.angle, 0]}
-              scale={[p.w, p.h, 0.03]}
-              onPointerDown={onGrab(p.fixture.id)}
-            />
-          ))}
-        </Instances>
-      )}
-      {sockets
-        .filter((p) => selection?.kind === 'fixture' && selection.id === p.fixture.id)
-        .map((p) => (
-          <Outline key={`sel-${p.fixture.id}`} p={p} />
-        ))}
+      {placed.map((p) => {
+        const index = FIXTURE_TYPES[p.fixture.kind].emits ? lights++ : MAX_LIGHTS
+        return <Unit key={p.fixture.id} p={p} lightIndex={index} fmats={fmats} />
+      })}
     </group>
   )
 }

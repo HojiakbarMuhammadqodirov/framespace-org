@@ -9,10 +9,10 @@ import { isRealModelId, realModel } from '@/three/furniture/assets'
 
 import { CATALOG, entryFor, referenceImageFor, sizeOf } from './catalog'
 import { compassPoint, sunAt, trueBearing } from './environment'
+import { finishOf, fixtureDims, fixturePrice, variantOf } from './fixtures'
 import {
   buildWalls,
   footprint,
-  FIXTURE_SIZE,
   polygonArea,
   polygonPerimeter,
   tidy,
@@ -43,8 +43,14 @@ export interface ScenePayload {
     lengthM: number
     azimuthDeg: number
     interior: boolean
+    thicknessM: number
+    /** Wall finish (paint, a wallpaper, tile…) and its colour. */
+    finish: string
+    color: string
     openings: Array<{
       kind: string
+      variant: string
+      finish: string
       offsetM: number
       widthM: number
       heightM: number
@@ -75,6 +81,8 @@ export interface ScenePayload {
   /** Wall paint (hex, with per-wall accents), floor covering and ceiling colour. */
   surfaces: {
     wallColor: string
+    /** Room-wide wall finish; per-wall ones are on `walls[].finish`. */
+    wallFinish: string
     accentWalls: Array<{ wall: string; color: string }>
     floor: string
     ceilingColor: string
@@ -101,8 +109,12 @@ export interface ScenePayload {
   notes: string
 }
 
+/** Furniture plus everything fitted to the walls (windows, doors, radiators…). */
 export function estimatedTotal(scene: Scene): number {
-  return scene.items.reduce((sum, item) => sum + entryFor(item.catalogId).price, 0)
+  return (
+    scene.items.reduce((sum, item) => sum + entryFor(item.catalogId).price, 0) +
+    scene.fixtures.reduce((sum, fixture) => sum + fixturePrice(fixture), 0)
+  )
 }
 
 /**
@@ -134,16 +146,24 @@ export function buildScenePayload(scene: Scene, locale: string, style: string): 
       lengthM: tidy(wall.length),
       azimuthDeg: wallAzimuth(wall),
       interior: wall.interior,
+      thicknessM: tidy(wall.thickness),
+      finish: scene.surfaces.finishOverrides?.[wall.id] ?? scene.surfaces.wallFinish ?? 'paint',
+      color: scene.surfaces.wallOverrides[wall.id] ?? scene.surfaces.wall,
       openings: scene.fixtures
         .filter((fixture) => fixture.wall === wall.id)
         .sort((a, b) => a.t - b.t)
-        .map((fixture) => ({
-          kind: fixture.kind,
-          offsetM: tidy(fixture.t),
-          widthM: FIXTURE_SIZE[fixture.kind].w,
-          heightM: FIXTURE_SIZE[fixture.kind].h,
-          sillM: FIXTURE_SIZE[fixture.kind].sill,
-        })),
+        .map((fixture) => {
+          const dims = fixtureDims(fixture, scene.room.height, wall.length)
+          return {
+            kind: fixture.kind,
+            variant: variantOf(fixture),
+            finish: finishOf(fixture),
+            offsetM: tidy(fixture.t),
+            widthM: dims.w,
+            heightM: dims.h,
+            sillM: dims.sill,
+          }
+        }),
     })),
     items: scene.items.map((item) => {
       const entry = entryFor(item.catalogId)
@@ -167,6 +187,7 @@ export function buildScenePayload(scene: Scene, locale: string, style: string): 
     }),
     surfaces: {
       wallColor: scene.surfaces.wall,
+      wallFinish: scene.surfaces.wallFinish ?? 'paint',
       accentWalls: Object.entries(scene.surfaces.wallOverrides)
         .filter(([wall]) => walls.some((w) => w.id === wall))
         .map(([wall, color]) => ({ wall, color: color as string })),

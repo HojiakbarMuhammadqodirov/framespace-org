@@ -19,7 +19,8 @@ import { PageFallback } from '@/layouts/PageFallback'
 import { readScene, sceneItemCount } from '@/store/roomScene'
 import { CATALOG } from '@/features/room-builder/catalog'
 import { useBuilderShortcuts } from '@/features/room-builder/useShortcuts'
-import type { FixtureKind, ViewMode } from '@/features/room-builder/types'
+import type { ViewMode } from '@/features/room-builder/types'
+import { isFixtureKind } from '@/features/room-builder/fixtures'
 import { BudgetCounter, BudgetStyles } from '@/features/room-builder/ui/BudgetCounter'
 import { CatalogPanel, CatalogStyles } from '@/features/room-builder/ui/CatalogPanel'
 import { GenerateSheet, GenerateStyles } from '@/features/room-builder/ui/GenerateSheet'
@@ -817,7 +818,11 @@ function RoomEditor() {
     const picker = useBuilder.getState().picker
     const at = picker?.(event.clientX, event.clientY) ?? undefined
     if (itemId) addItem(itemId, at)
-    else if (fixtureKind) addFixture(fixtureKind as FixtureKind, at)
+    else if (fixtureKind) {
+      // "window:casement" — the card that was dragged names its variant.
+      const [kind, variant] = fixtureKind.split(':')
+      if (isFixtureKind(kind)) addFixture(kind, at, variant)
+    }
   }
 
   const gestureHint = coarse

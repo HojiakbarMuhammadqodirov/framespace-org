@@ -4,7 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { Environment, Sky } from '@react-three/drei'
 import { Sky as SkyImpl } from 'three-stdlib'
 
-import { FIXTURE_SIZE, WALL_T, findWall, footprint, wallPoint } from '@/features/room-builder/geometry'
+import { findWall, footprint, wallPoint } from '@/features/room-builder/geometry'
+import { fixtureDims, holeOf } from '@/features/room-builder/fixtures'
 import { lightingFor, sunDirection, type LightingRig } from '@/features/room-builder/environment'
 import { QUALITY } from '@/features/room-builder/quality'
 import { useBuilder } from '@/features/room-builder/store'
@@ -278,14 +279,19 @@ function ShadowCasters() {
       shape.lineTo(-0.3, room.height + 0.1)
       shape.closePath()
       for (const f of fixtures) {
-        if (f.wall !== wall.id || f.kind !== 'window') continue
-        const size = FIXTURE_SIZE.window
+        // Sun comes in through glass and open passages, not through a door leaf.
+        if (f.wall !== wall.id || f.kind === 'door') continue
+        const cut = holeOf(f, room.height, wall.length)
+        if (!cut) continue
         const hole = new THREE.Path()
-        const x0 = f.t - size.w / 2
-        hole.moveTo(x0, size.sill)
-        hole.lineTo(x0, size.sill + size.h)
-        hole.lineTo(x0 + size.w, size.sill + size.h)
-        hole.lineTo(x0 + size.w, size.sill)
+        const x0 = Math.max(0.02, cut.t - cut.w / 2)
+        const x1 = Math.min(wall.length - 0.02, cut.t + cut.w / 2)
+        // A floor-length opening still leaves the caster closed below the floor.
+        const y0 = Math.max(0.01, cut.sill)
+        hole.moveTo(x0, y0)
+        hole.lineTo(x0, cut.sill + cut.h)
+        hole.lineTo(x1, cut.sill + cut.h)
+        hole.lineTo(x1, y0)
         hole.closePath()
         shape.holes.push(hole)
       }
@@ -311,7 +317,7 @@ function ShadowCasters() {
             material={casterMaterial}
             castShadow
             raycast={() => null}
-            position={[wall.a.x + wall.nx * WALL_T * 0.5, 0, wall.a.z + wall.nz * WALL_T * 0.5]}
+            position={[wall.a.x + wall.nx * wall.thickness * 0.5, 0, wall.a.z + wall.nz * wall.thickness * 0.5]}
             rotation={[0, wall.angle, 0]}
           />
         ) : (
@@ -517,7 +523,7 @@ function useWindows(): PlacedWindow[] {
       if (f.kind !== 'window') return []
       const wall = findWall(list, f.wall)
       if (!wall || wall.interior) return []
-      const size = FIXTURE_SIZE.window
+      const size = fixtureDims(f, room.height, wall.length)
       const at = wallPoint(wall, f.t)
       return [
         {
@@ -693,7 +699,7 @@ export function Precipitation() {
   return (
     <>
       {windows.map((win) => {
-        const out = WALL_T + box.z / 2 + 0.15
+        const out = win.wall.thickness + box.z / 2 + 0.15
         const pos: [number, number, number] = [
           win.centre.x + win.wall.nx * out,
           win.centre.y + 0.2,

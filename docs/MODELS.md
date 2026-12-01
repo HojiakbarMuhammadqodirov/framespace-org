@@ -11,10 +11,8 @@ piece is the loading state and the low-tier ("Simplified 3D") fallback.
 | --- | --- | --- | --- | --- |
 | `sofa-velvet.glb` | `sofa3` | *GlamVelvetSofa* — © 2021 Wayfair, LLC | CC BY 4.0 | 0.46 MB |
 | `accent-chair.glb` | `armchair` | *SheenChair* — © 2020 Wayfair, LLC | CC0 1.0 | 0.58 MB |
-| `plant-pot.glb` | `plant` | *DiffuseTransmissionPlant* — © 2024 Darmstadt Graphics Group GmbH; original asset by Rico Cilliers (CC0) | CC BY 4.0 | 1.4 MB |
-| `sofa-classic.glb` | `sofaClassic` | *SheenWoodLeatherSofa* — © 2024 Darmstadt Graphics Group GmbH; original asset by Fran Calvente (CC0) | CC BY 4.0 | 1.2 MB |
 
-All four come from the Khronos Group
+Both come from the Khronos Group
 [glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets) repository.
 The CC BY models require attribution wherever the site is published: keep
 `public/models/CREDITS.txt` deployed, and link it from the legal/about page.
@@ -172,3 +170,39 @@ changes:
    response (same fields as `RealModelSpec`, with the URL instead of the
    `/models/` convention) and `ProductViewer` / the builder load it exactly
    like the Poly Haven pieces.
+
+## Second batch (December 2026)
+
+### More Poly Haven (CC0)
+46 more Poly Haven assets are registered in `assets.ts` (second-batch block):
+period and modern furniture, chandeliers, a ceiling fan, wall sconces,
+framed pictures and a wall clock. Several were rescaled to real seat/top
+heights or had doors closed and vertex colours stripped — see the per-model
+notes kept with the batch. Credits are in `public/models/CREDITS.txt`.
+
+### Sketchfab via Objaverse 1.0 (CC BY 4.0)
+47 `ob_*.glb` models (bathroom, radiators, towel rails, lighting, kitchen,
+wardrobes, beds, sofas, media units, desk) come from Sketchfab, found through
+the Objaverse 1.0 index on Hugging Face. Only CC BY 4.0 / CC0 objects were
+taken; every one is CC BY, so **keep `public/models/CREDITS.txt` deployed** —
+it carries title, author, Sketchfab URL and the list of changes. Units are
+metres and the front is baked to +Z (`yaw` 0). Registry entries carry
+`licence` and `sourceUrl`, and `realModelCredit()` prints the right line.
+Two models used the legacy spec-gloss extension and were converted with
+`gltf-transform metalrough`. Models showing a brand logo were not taken.
+
+### Procedural pieces
+- Bathroom / kitchen / ceiling lights: `src/three/furniture/home/` (catalogue
+  `kind: 'home'`). Their card pictures `public/products/home-<id>.webp` are
+  renders of the procedural model: `/dev/builtin?packshot=1&only=<id>`,
+  screenshotted, trimmed and padded on white at 800 px.
+- Wall fixtures (windows, doors, openings, radiators, sockets, switches,
+  sconces, mirrors, TV): `src/three/builder/fixtures/`. A fixture variant
+  may name a `.glb` (`model`, `depth` in `room-builder/fixtures.ts`), drawn on
+  capable devices with the procedural unit as fallback.
+- Wall finishes (paint, wallpapers, tile, brick, concrete, wood):
+  `src/three/materials/wallFinishes.ts`, canvas-generated, metre UVs.
+
+### Dev lineups (dev server only)
+`/dev/models`, `/dev/builtin`, `/dev/items`, `/dev/fixtures`, `/dev/finishes`,
+`/dev/incoming-ph`, `/dev/incoming-obj` — `?only=a,b&view=front|top|iso&cols=N&wall=1`.

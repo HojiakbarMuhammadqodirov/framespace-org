@@ -32,9 +32,7 @@ const TINTABLE: Record<string, RegExp> = {
  * Quarter-turns that bring a model's front round to +Z, the way every
  * code-built piece faces. Artists do not agree on which way is forward.
  */
-const YAW: Record<string, number> = {
-  'sofa-velvet': Math.PI,
-}
+const YAW: Record<string, number> = {}
 
 /** The hand-tuned turns above, else the one recorded with a Poly Haven model. */
 function yawFor(name: string): number {
